@@ -1,0 +1,7 @@
+# Cloudflare Quick Tunnel — 1 tunnel ke web (:3000)
+# Auth/API lewat proxy Next: /sb dan /backend
+#
+# Start:
+#   cloudflared tunnel --url http://127.0.0.1:3000
+#
+WEB=https://asbestos-mart-include-cave.trycloudflare.com

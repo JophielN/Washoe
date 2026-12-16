@@ -1,0 +1,348 @@
+// Washoe POS — skema Prisma (PostgreSQL lokal)
+//
+// Nama model & field sengaja dibuat snake_case sama persis dengan nama tabel/kolom,
+// supaya bentuk JSON dari API tetap sama seperti versi Supabase dan frontend
+// tidak perlu diubah. Nama field relasi juga mengikuti nama yang dulu dipakai
+// Supabase (mis. orders.customers, orders.profiles, order_items.shoe_items).
+//
+// Constraint CHECK, trigger updated_at, sequence, dan fungsi transaksi
+// (create_pos_order, cancel_order, dll.) ada di prisma/migrations/*/migration.sql.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum user_role {
+  owner
+  admin
+  kasir
+  washer
+  customer
+}
+
+enum payment_method {
+  cash
+  qris
+  transfer
+  debit
+}
+
+enum payment_status {
+  unpaid
+  partial
+  paid
+  cancelled
+}
+
+enum shoe_status {
+  queued
+  washing
+  finishing
+  ready
+  picked_up
+  cancelled
+}
+
+enum stock_movement_type {
+  in
+  out
+  adjustment
+  sale
+  opname
+}
+
+enum order_item_type {
+  service
+  product
+}
+
+enum reservation_status {
+  pending
+  confirmed
+  picked_up
+  cancelled
+  completed
+}
+
+model profiles {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String    @unique
+  password_hash String
+  full_name     String
+  role          user_role @default(kasir)
+  is_active     Boolean   @default(true)
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime  @default(now()) @db.Timestamptz(6)
+
+  customer          customers?
+  orders            orders[]          @relation("orders_cashier")
+  payments          payments[]
+  shoe_items        shoe_items[]
+  shoes_accepted    shoe_items[]      @relation("shoe_items_accepted_by")
+  shoes_finished    shoe_items[]      @relation("shoe_items_finished_by")
+  stock_movements   stock_movements[]
+  stock_opnames     stock_opnames[]
+  store_settings    store_settings[]
+}
+
+model customers {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone      String   @unique
+  full_name  String
+  notes      String?
+  user_id    String?  @unique @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  user         profiles?      @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  orders       orders[]
+  reservations reservations[]
+}
+
+model services {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String
+  description       String?
+  price             Decimal  @db.Decimal(12, 2)
+  estimated_minutes Int?
+  is_active         Boolean  @default(true)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  order_items  order_items[]
+  reservations reservations[]
+}
+
+model product_categories {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String   @unique
+  description String?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  products products[]
+}
+
+model suppliers {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  contact_name String?
+  phone        String?
+  email        String?
+  address      String?
+  notes        String?
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  stock_movements stock_movements[]
+}
+
+model products {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category_id   String?  @db.Uuid
+  sku           String   @unique
+  barcode       String?  @unique
+  name          String
+  description   String?
+  sell_price    Decimal  @db.Decimal(12, 2)
+  cost_price    Decimal  @default(0) @db.Decimal(12, 2)
+  stock_qty     Int      @default(0)
+  min_stock_qty Int      @default(0)
+  product_kind  String   @default("sellable")
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  product_categories product_categories?  @relation(fields: [category_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  order_items        order_items[]
+  stock_movements    stock_movements[]
+  stock_opname_lines stock_opname_lines[]
+}
+
+model orders {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_number    String         @unique
+  customer_id     String?        @db.Uuid
+  cashier_id      String?        @db.Uuid
+  subtotal        Decimal        @default(0) @db.Decimal(12, 2)
+  discount_amount Decimal        @default(0) @db.Decimal(12, 2)
+  total_amount    Decimal        @default(0) @db.Decimal(12, 2)
+  paid_amount     Decimal        @default(0) @db.Decimal(12, 2)
+  payment_status  payment_status @default(unpaid)
+  notes           String?
+  cancelled_at    DateTime?      @db.Timestamptz(6)
+  cancel_reason   String?
+  created_at      DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime       @default(now()) @db.Timestamptz(6)
+
+  customers       customers?        @relation(fields: [customer_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  profiles        profiles?         @relation("orders_cashier", fields: [cashier_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  order_items     order_items[]
+  payments        payments[]
+  stock_movements stock_movements[]
+
+  @@index([created_at(sort: Desc)], map: "idx_orders_created_at")
+  @@index([payment_status], map: "idx_orders_payment_status")
+  @@index([customer_id], map: "idx_orders_customer_id")
+}
+
+model order_items {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id    String          @db.Uuid
+  item_type   order_item_type
+  service_id  String?         @db.Uuid
+  product_id  String?         @db.Uuid
+  description String
+  quantity    Int             @default(1)
+  unit_price  Decimal         @db.Decimal(12, 2)
+  line_total  Decimal         @db.Decimal(12, 2)
+  created_at  DateTime        @default(now()) @db.Timestamptz(6)
+
+  orders     orders       @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  services   services?    @relation(fields: [service_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  products   products?    @relation(fields: [product_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  shoe_items shoe_items[]
+}
+
+model shoe_items {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_item_id     String      @db.Uuid
+  tag_number        String      @unique
+  brand             String?
+  color             String?
+  condition_notes   String?
+  photo_url         String?
+  status            shoe_status @default(queued)
+  status_updated_at DateTime    @default(now()) @db.Timestamptz(6)
+  status_updated_by String?     @db.Uuid
+  created_at        DateTime    @default(now()) @db.Timestamptz(6)
+  // Diisi oleh stasiun kamera (FaceDetection): siapa yang menerima & menyelesaikan
+  accepted_by       String?     @db.Uuid
+  accepted_at       DateTime?   @db.Timestamptz(6)
+  finished_by       String?     @db.Uuid
+  finished_at       DateTime?   @db.Timestamptz(6)
+
+  order_items order_items @relation(fields: [order_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles    profiles?   @relation(fields: [status_updated_by], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  accepter    profiles?   @relation("shoe_items_accepted_by", fields: [accepted_by], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  finisher    profiles?   @relation("shoe_items_finished_by", fields: [finished_by], references: [id], onUpdate: NoAction, onDelete: SetNull)
+
+  @@index([status], map: "idx_shoe_items_status")
+  @@index([finished_by, finished_at], map: "idx_shoe_items_finished_by")
+}
+
+model payments {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id       String         @db.Uuid
+  amount         Decimal        @db.Decimal(12, 2)
+  method         payment_method
+  reference_code String?
+  received_by    String?        @db.Uuid
+  paid_at        DateTime       @default(now()) @db.Timestamptz(6)
+  notes          String?
+  created_at     DateTime       @default(now()) @db.Timestamptz(6)
+
+  orders   orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profiles profiles? @relation(fields: [received_by], references: [id], onUpdate: NoAction, onDelete: SetNull)
+}
+
+model stock_movements {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  product_id    String              @db.Uuid
+  movement_type stock_movement_type
+  quantity      Int
+  balance_after Int
+  unit_cost     Decimal?            @db.Decimal(12, 2)
+  supplier_id   String?             @db.Uuid
+  order_id      String?             @db.Uuid
+  notes         String?
+  created_by    String?             @db.Uuid
+  created_at    DateTime            @default(now()) @db.Timestamptz(6)
+
+  products  products   @relation(fields: [product_id], references: [id], onUpdate: NoAction, onDelete: Restrict)
+  suppliers suppliers? @relation(fields: [supplier_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  orders    orders?    @relation(fields: [order_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  profiles  profiles?  @relation(fields: [created_by], references: [id], onUpdate: NoAction, onDelete: SetNull)
+
+  @@index([product_id, created_at(sort: Desc)], map: "idx_stock_movements_product")
+}
+
+model stock_opnames {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  note       String?
+  status     String    @default("draft")
+  created_by String?   @db.Uuid
+  posted_at  DateTime? @db.Timestamptz(6)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  profiles           profiles?            @relation(fields: [created_by], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  stock_opname_lines stock_opname_lines[]
+}
+
+model stock_opname_lines {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  opname_id    String   @db.Uuid
+  product_id   String   @db.Uuid
+  system_qty   Int
+  physical_qty Int
+  difference   Int
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  stock_opnames stock_opnames @relation(fields: [opname_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  products      products      @relation(fields: [product_id], references: [id], onUpdate: NoAction, onDelete: Restrict)
+}
+
+model store_settings {
+  id               Int      @id @default(1)
+  store_name       String   @default("Washoe Studio")
+  address          String?
+  phone            String?
+  note_footer      String?  @default("Terima kasih telah memakai jasa Washoe.")
+  open_time        String?  @default("09:00")
+  close_time       String?  @default("21:00")
+  tracking_enabled Boolean  @default(true)
+  updated_at       DateTime @default(now()) @db.Timestamptz(6)
+  updated_by       String?  @db.Uuid
+
+  profiles profiles? @relation(fields: [updated_by], references: [id], onUpdate: NoAction, onDelete: SetNull)
+}
+
+model reservations {
+  id                      String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                    String             @unique
+  customer_name           String
+  phone                   String
+  area                    String?
+  address                 String?
+  service_id              String?            @db.Uuid
+  service_name            String
+  service_price           Decimal            @db.Decimal(12, 2)
+  preferred_date          DateTime?          @db.Date
+  preferred_slot          String?
+  shoe_count              Int                @default(1)
+  notes                   String?
+  status                  reservation_status @default(pending)
+  customer_id             String?            @db.Uuid
+  payment_status          String             @default("unpaid")
+  payment_amount          Decimal?           @db.Decimal(12, 2)
+  midtrans_order_id       String?
+  midtrans_transaction_id String?
+  paid_at                 DateTime?          @db.Timestamptz(6)
+  created_at              DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime           @default(now()) @db.Timestamptz(6)
+
+  services  services?  @relation(fields: [service_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+  customers customers? @relation(fields: [customer_id], references: [id], onUpdate: NoAction, onDelete: SetNull)
+
+  @@index([status, created_at(sort: Desc)], map: "idx_reservations_status_created")
+  @@index([phone], map: "idx_reservations_phone")
+  @@index([midtrans_order_id], map: "idx_reservations_midtrans_order")
+}

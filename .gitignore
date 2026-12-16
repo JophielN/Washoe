@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+user.txt
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Supabase
+supabase/.branches
+supabase/.temp
+
+# Misc
+*.tsbuildinfo
+
+# Claude Code (pengaturan lokal pribadi)
+.claude/settings.local.json
+
+# Tool AI (jangan di-commit)
+.claude/
+.agents/
+.agent/
+CLAUDE.md
+AGENTS.md

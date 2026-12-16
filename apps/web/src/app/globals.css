@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+:root {
+  /* Washoe.idn brand — navy console (light surfaces, navy accent) */
+  --washoe-bg: #f4f6f9;
+  --washoe-sidebar: #ffffff;
+  --washoe-surface: #ffffff;
+  --washoe-surface-elevated: #ffffff;
+  --washoe-border: #d8dee8;
+  --washoe-border-subtle: #eef1f6;
+  --washoe-primary: #0b2545;
+  --washoe-primary-hover: #071a32;
+  --washoe-accent: #4da3ff;
+  --washoe-text: #0b2545;
+  --washoe-text-secondary: #5a6b82;
+  --washoe-text-muted: #8b97a8;
+  --washoe-success: #0d9488;
+  --washoe-success-bg: #ccfbf1;
+  --washoe-warning: #d97706;
+  --washoe-warning-bg: #fef3c7;
+  --washoe-info: #2563eb;
+  --washoe-info-bg: #dbeafe;
+  --washoe-neutral: #5a6b82;
+  --washoe-neutral-bg: #eef1f6;
+  --washoe-chart-bar: #d8dee8;
+  --washoe-chart-bar-active: #0b2545;
+
+  /* Marketing site only — hybrid hero / warm body (POS uses tokens above) */
+  --washoe-hero-from: #13365f;
+  --washoe-hero-mid: #0b2545;
+  --washoe-hero-to: #071a32;
+  --washoe-warm-bg: #f7f3ee;
+  --washoe-warm-surface: #fffdf9;
+  --washoe-warm-border: #e8e0d4;
+  --washoe-warm-muted: #8a7f72;
+
+  /* Landing page (konsep C) — biru muda segar, navy dari logo */
+  --washoe-c-bg: #f3f6fc;
+  --washoe-c-surface: #ffffff;
+  --washoe-c-ink: #0e1b33;
+  --washoe-c-navy: #12285a;
+  --washoe-c-navy-hover: #0c1d44;
+  --washoe-c-blue: #2f63d8;
+  --washoe-c-sky: #dfe8fb;
+  --washoe-c-muted: #56647f;
+  --washoe-c-line: #dce3ef;
+}
+
+@theme inline {
+  --color-washoe-bg: var(--washoe-bg);
+  --color-washoe-sidebar: var(--washoe-sidebar);
+  --color-washoe-surface: var(--washoe-surface);
+  --color-washoe-surface-elevated: var(--washoe-surface-elevated);
+  --color-washoe-border: var(--washoe-border);
+  --color-washoe-border-subtle: var(--washoe-border-subtle);
+  --color-washoe-primary: var(--washoe-primary);
+  --color-washoe-primary-hover: var(--washoe-primary-hover);
+  --color-washoe-accent: var(--washoe-accent);
+  --color-washoe-text: var(--washoe-text);
+  --color-washoe-text-secondary: var(--washoe-text-secondary);
+  --color-washoe-text-muted: var(--washoe-text-muted);
+  --color-washoe-success: var(--washoe-success);
+  --color-washoe-success-bg: var(--washoe-success-bg);
+  --color-washoe-warning: var(--washoe-warning);
+  --color-washoe-warning-bg: var(--washoe-warning-bg);
+  --color-washoe-info: var(--washoe-info);
+  --color-washoe-info-bg: var(--washoe-info-bg);
+  --color-washoe-neutral: var(--washoe-neutral);
+  --color-washoe-neutral-bg: var(--washoe-neutral-bg);
+  --color-washoe-hero-from: var(--washoe-hero-from);
+  --color-washoe-hero-mid: var(--washoe-hero-mid);
+  --color-washoe-hero-to: var(--washoe-hero-to);
+  --color-washoe-warm-bg: var(--washoe-warm-bg);
+  --color-washoe-warm-surface: var(--washoe-warm-surface);
+  --color-washoe-warm-border: var(--washoe-warm-border);
+  --color-washoe-warm-muted: var(--washoe-warm-muted);
+  --color-washoe-c-bg: var(--washoe-c-bg);
+  --color-washoe-c-surface: var(--washoe-c-surface);
+  --color-washoe-c-ink: var(--washoe-c-ink);
+  --color-washoe-c-navy: var(--washoe-c-navy);
+  --color-washoe-c-navy-hover: var(--washoe-c-navy-hover);
+  --color-washoe-c-blue: var(--washoe-c-blue);
+  --color-washoe-c-sky: var(--washoe-c-sky);
+  --color-washoe-c-muted: var(--washoe-c-muted);
+  --color-washoe-c-line: var(--washoe-c-line);
+  --font-landing: var(--font-outfit), var(--font-plus-jakarta);
+  --font-logo: var(--font-archivo), var(--font-plus-jakarta);
+  --font-sans: var(--font-plus-jakarta);
+  --font-display: var(--font-syne), var(--font-plus-jakarta);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--washoe-bg);
+  color: var(--washoe-text);
+  font-family: var(--font-plus-jakarta), system-ui, sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c5cedc;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Apple-style glass — customer marketing panels only */
+.washoe-glass-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 253, 249, 0.45) 100%
+  );
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 8px 32px rgba(11, 37, 69, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.washoe-glass-field {
+  background: #ffffff !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1.5px solid #c5cedc !important;
+  box-shadow: 0 1px 2px rgba(11, 37, 69, 0.06);
+}
+
+.washoe-glass-field:hover {
+  border-color: #0b2545 !important;
+}
+
+.washoe-glass-field:focus {
+  background: #ffffff !important;
+  border-color: #0b2545 !important;
+  box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.35);
+}
+
+@media print {
+  aside,
+  header {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  body {
+    background: white !important;
+  }
+}
+
+/* Landing konsep C — kaca hanya untuk nav & bar booking, bukan di semua kartu */
+.washoe-c-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 30px rgba(18, 40, 90, 0.08);
+}

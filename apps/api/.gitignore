@@ -1,0 +1,7 @@
+.vercel
+.env*
+
+# Prisma Client hasil generate
+src/generated/
+
+!.env.example

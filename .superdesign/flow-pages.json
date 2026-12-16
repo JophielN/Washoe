@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Login",
+    "prompt": "Washoe POS login page (no sidebar). Centered card on dark navy #0b1220. Brand 'washoe.' with blue dot. Email + password fields, primary blue Masuk button. Plus Jakarta Sans. Match the dashboard's visual language."
+  },
+  {
+    "title": "Kasir POS",
+    "prompt": "Washoe cashier/POS page with same sidebar shell as dashboard. Three zones: customer search, jasa/produk catalog grid with prices, cart with discount Rp/%, Lunas/DP50%/Belum bayar, payment method, Simpan transaksi. Dark navy + blue primary."
+  },
+  {
+    "title": "Pesanan",
+    "prompt": "Washoe orders list with sidebar shell. Search by order number, payment status filter, table of transaksi with customer, total, payment badge, link to detail. Dark navy operations style."
+  },
+  {
+    "title": "Antrean cuci",
+    "prompt": "Washoe washer queue board with sidebar. Shoe tags with brand/color and status chips (queued, washing, finishing, ready). Allow status update controls. Kanban or dense list for shop floor."
+  },
+  {
+    "title": "Pengambilan",
+    "prompt": "Washoe pickup page. Search by numeric shoe tag, show order + customer + shoes ready for pickup, confirm pickup action. Same dark shell."
+  },
+  {
+    "title": "Inventori WMS",
+    "prompt": "Washoe inventory hub: barang masuk form (product, qty, supplier), kartu stok table of movements, low-stock hints. Dark navy WMS style matching dashboard."
+  },
+  {
+    "title": "Stock opname",
+    "prompt": "Washoe stock opname page: create session, lines with system qty vs physical qty and difference, post opname. Same brand shell."
+  },
+  {
+    "title": "Laporan",
+    "prompt": "Washoe reports page with date range, sales summary cards, bestsellers table, stock report, CSV export button. Dark analytics console."
+  },
+  {
+    "title": "Pengaturan",
+    "prompt": "Washoe store settings form: store name, phone, address, open/close time, note footer, tracking toggle for /lacak. Same dark shell."
+  }
+]

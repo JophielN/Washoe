@@ -1,0 +1,7 @@
+
+Invalid execute-flow-pages arguments:
+- Invalid --pages JSON: Expected property name or '}' in JSON at position 2 (line 1 column 3). Expected format: '[{"title":"Details","prompt":"Create the details page"}]'
+
+Example:
+  superdesign execute-flow-pages --draft-id <id> --pages '[{"title":"Details","prompt":"Create the details page"}]'
+Run `superdesign execute-flow-pages --help` for details.
