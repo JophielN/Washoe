@@ -118,7 +118,7 @@ export function ServicesManager() {
     <div>
       <PageHeader
         title="Jasa cuci"
-        description="Paket Washoe: Standard 30K · Deep 35K · Express 50K (referensi IG @washoe.idn)."
+        description="Paket Washoe: Standard 30K, Deep 35K, Express 50K (referensi IG @washoe.idn)."
       />
       <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
         <form

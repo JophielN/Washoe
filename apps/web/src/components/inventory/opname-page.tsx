@@ -149,7 +149,7 @@ export function OpnamePage() {
               className="rounded-xl border border-washoe-border-subtle p-3 text-sm"
             >
               <p className="text-washoe-text">
-                {new Date(row.created_at).toLocaleString("id-ID")} · {row.status}
+                {new Date(row.created_at).toLocaleString("id-ID")}, {row.status}
               </p>
               <p className="text-washoe-text-muted">{row.note || "-"}</p>
               <p className="text-washoe-text-secondary">

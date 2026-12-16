@@ -29,7 +29,7 @@ export function CustomerAuthShell({
         <div className="text-center">
           <BrandMark href="/" size="lg" tone="inverse" />
           <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-washoe-accent">
-            Akun pelanggan · @washoe.idn
+            Akun pelanggan @washoe.idn
           </p>
         </div>
 

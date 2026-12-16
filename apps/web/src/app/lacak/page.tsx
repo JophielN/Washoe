@@ -260,7 +260,7 @@ export default function TrackingPage() {
           <BackBar />
           <BrandMark href="/" size="md" tone="inverse" />
           <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-washoe-accent">
-            Cuci Sepatu Malang · @washoe.idn
+            Cuci Sepatu Malang @washoe.idn
           </p>
           <h1 className="font-display mt-4 text-3xl font-bold tracking-tight md:text-4xl">
             Lacak status sepatu
@@ -365,14 +365,14 @@ export default function TrackingPage() {
               {result.shoe.order_items?.orders?.customers?.full_name ??
                 "Pelanggan"}
               {result.shoe.order_items?.description
-                ? ` · ${result.shoe.order_items.description}`
+                ? `, ${result.shoe.order_items.description}`
                 : null}
             </p>
             {(result.shoe.brand || result.shoe.color) && (
               <p className="mt-1 text-sm text-washoe-text-muted">
                 {[result.shoe.brand, result.shoe.color]
                   .filter(Boolean)
-                  .join(" · ")}
+                  .join(", ")}
               </p>
             )}
             <p className="mt-3 text-[11px] text-washoe-text-muted">
@@ -418,7 +418,7 @@ export default function TrackingPage() {
                       {order.order_number}
                     </p>
                     <p className="mt-1 text-sm text-washoe-text-secondary">
-                      {formatRupiah(Number(order.total_amount))} ·{" "}
+                      {formatRupiah(Number(order.total_amount))},{" "}
                       {order.payment_status}
                     </p>
                   </div>
@@ -436,7 +436,7 @@ export default function TrackingPage() {
                         <p className="text-sm font-medium text-washoe-text">
                           Tag {shoe.tag_number}
                           <span className="text-washoe-text-secondary">
-                            {" · "}
+                            {", "}
                             {shoeStatusLabel[shoe.status] ?? shoe.status}
                           </span>
                         </p>

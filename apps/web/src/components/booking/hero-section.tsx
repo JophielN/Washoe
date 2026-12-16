@@ -3,7 +3,9 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { BeforeAfter } from "@/components/booking/before-after";
 import { WashoeSwoosh } from "@/components/brand/brand-mark";
+import { isFreePickupArea } from "@/components/booking/pickup-areas-carousel";
 import { formatRupiah } from "@/lib/format";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Service = {
   id: string;
@@ -21,9 +23,6 @@ type HeroSectionProps = {
   onAreaChange: (area: string) => void;
 };
 
-const fieldClass =
-  "w-full appearance-none bg-transparent text-[15px] font-medium text-washoe-c-ink outline-none";
-
 export function HeroSection({
   services,
   serviceId,
@@ -36,7 +35,9 @@ export function HeroSection({
   const selected = services.find((s) => s.id === serviceId);
 
   function goReservasi() {
-    document.getElementById("reservasi")?.scrollIntoView({ behavior: "smooth" });
+    document
+      .getElementById("reservasi")
+      ?.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
@@ -59,9 +60,9 @@ export function HeroSection({
             lagi, tanpa keluar rumah.
           </h1>
           <p className="font-landing mt-6 max-w-lg text-lg leading-relaxed text-washoe-c-muted">
-            Pesan dari HP, kurir kami jemput gratis se-Malang Raya. Sepatumu
-            dicuci per pasang, dapat nomor tag, dan statusnya bisa kamu cek
-            sendiri.
+            Pesan dari HP, kurir kami jemput gratis di Tidar, Dieng,
+            Sigura-Gura, Araya, dan Gadang. Sepatumu dicuci per pasang, dapat
+            nomor tag, dan statusnya bisa kamu cek sendiri.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <button
@@ -69,7 +70,7 @@ export function HeroSection({
               onClick={goReservasi}
               className="inline-flex min-h-12 items-center rounded-full bg-washoe-c-navy px-6 text-[15px] font-medium text-white transition hover:bg-washoe-c-navy-hover"
             >
-              Pesan pickup gratis
+              Pesan pickup
             </button>
             <a
               href="/lacak"
@@ -105,40 +106,46 @@ export function HeroSection({
       <div className="mx-auto mt-12 max-w-6xl md:mt-16">
         <div className="washoe-c-glass font-landing grid gap-1 rounded-[28px] p-2 md:grid-cols-[1.3fr_1fr_1fr_auto] md:items-center md:rounded-full">
           <label className="rounded-full px-5 py-2.5 transition hover:bg-white/70">
-            <span className="block text-[13px] text-washoe-c-muted">Layanan</span>
-            <select
-              className={fieldClass}
+            <span className="block text-[13px] text-washoe-c-muted">
+              Layanan
+            </span>
+            <MenuSelect
               value={serviceId}
-              onChange={(e) => onServiceChange(e.target.value)}
+              onValueChange={(next) => onServiceChange(next)}
+              options={services.map((s) => ({
+                value: s.id,
+                label: s.name,
+                detail: formatRupiah(Number(s.price)),
+              }))}
               disabled={services.length === 0}
-            >
-              {services.length === 0 ? <option>Memuat layanan...</option> : null}
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} · {formatRupiah(Number(s.price))}
-                </option>
-              ))}
-            </select>
+              variant="bare"
+              placeholder="Memuat layanan..."
+            />
           </label>
           <label className="rounded-full px-5 py-2.5 transition hover:bg-white/70 md:border-l md:border-washoe-c-line">
-            <span className="block text-[13px] text-washoe-c-muted">Area jemput</span>
-            <select
-              className={fieldClass}
+            <span className="block text-[13px] text-washoe-c-muted">
+              Area jemput
+            </span>
+            <MenuSelect
               value={area}
-              onChange={(e) => onAreaChange(e.target.value)}
-            >
-              {areas.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => onAreaChange(next)}
+              options={areas.map((a) => ({ value: a, label: a }))}
+              variant="bare"
+            />
           </label>
           <div className="px-5 py-2.5 md:border-l md:border-washoe-c-line">
-            <span className="block text-[13px] text-washoe-c-muted">Estimasi</span>
+            <span className="block text-[13px] text-washoe-c-muted">
+              Estimasi
+            </span>
             <span className="text-[15px] font-medium text-washoe-c-ink">
               {selected ? formatRupiah(Number(selected.price)) : "—"}
-              <span className="font-normal text-washoe-c-muted"> /pasang · ongkir Rp0</span>
+              <span className="font-normal text-washoe-c-muted">
+                {" "}
+                /pasang,{" "}
+                {isFreePickupArea(area)
+                  ? "ongkir Rp0"
+                  : "belum termasuk ongkir"}
+              </span>
             </span>
           </div>
           <button

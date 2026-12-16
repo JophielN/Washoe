@@ -31,7 +31,7 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: "Washoe — Cuci Sepatu Malang",
   description:
-    "Cuci sepatu Malang (@washoe.idn) — Standard, Deep & Express Clean · FREE pick-up",
+    "Cuci sepatu Malang (@washoe.idn) — Standard, Deep & Express Clean, FREE pick-up Tidar, Dieng, Sigura-Gura, Araya, Gadang",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -14,12 +14,12 @@ const customers = [
   {
     full_name: "Andi Pratama",
     phone: "081234567801",
-    notes: "Langganan Deep Clean · Tidar",
+    notes: "Langganan Deep Clean, Tidar",
   },
   {
     full_name: "Bella Safira",
     phone: "081234567802",
-    notes: "Sering Express · Dieng",
+    notes: "Sering Express, Dieng",
   },
   {
     full_name: "Citra Ayu",
@@ -29,12 +29,12 @@ const customers = [
   {
     full_name: "Dimas Nugroho",
     phone: "081234567804",
-    notes: "Sneaker putih · Araya",
+    notes: "Sneaker putih, Araya",
   },
   {
     full_name: "Eka Wijaya",
     phone: "081234567805",
-    notes: "Pelanggan setia · Gadang",
+    notes: "Pelanggan setia, Gadang",
   },
   {
     full_name: "Fajar Ramadhan",
@@ -49,7 +49,7 @@ const customers = [
   {
     full_name: "Hendra Kusuma",
     phone: "081234567808",
-    notes: "Sepatu running · Lowokwaru",
+    notes: "Sepatu running, Lowokwaru",
   },
   {
     full_name: "Indah Permata",

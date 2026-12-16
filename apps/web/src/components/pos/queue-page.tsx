@@ -127,13 +127,13 @@ export function QueuePage() {
                       />
                     </div>
                     <p className="mt-1 text-xs text-washoe-text-secondary">
-                      {row.order_items?.orders?.order_number} ·{" "}
+                      {row.order_items?.orders?.order_number},{" "}
                       {row.order_items?.orders?.customers?.full_name ?? "Walk-in"}
                     </p>
                     <p className="text-xs text-washoe-text-muted">
                       {row.order_items?.description}
-                      {row.brand ? ` · ${row.brand}` : ""}
-                      {row.color ? ` · ${row.color}` : ""}
+                      {row.brand ? `, ${row.brand}` : ""}
+                      {row.color ? `, ${row.color}` : ""}
                     </p>
                     {nextStatus[row.status] ? (
                       <button

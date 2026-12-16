@@ -8,8 +8,8 @@ import {
   buttonDangerClassName,
   buttonGhostClassName,
   buttonPrimaryClassName,
-  selectClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Reservation = {
   id: string;
@@ -92,18 +92,19 @@ export function ReservationsManager() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          className={`${selectClassName} max-w-[220px]`}
+        <MenuSelect
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">Semua status</option>
-          {Object.entries(STATUS_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onValueChange={(next) => setStatus(next)}
+          options={[
+            { value: "", label: "Semua status" },
+            ...Object.entries(STATUS_LABEL).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+          className="max-w-[220px]"
+          aria-label="Status reservasi"
+        />
         <button
           type="button"
           className={buttonGhostClassName}
@@ -149,13 +150,13 @@ export function ReservationsManager() {
                     {row.phone}
                   </p>
                   <p className="text-xs text-washoe-text-muted">
-                    {[row.area, row.address].filter(Boolean).join(" · ") || "—"}
+                    {[row.area, row.address].filter(Boolean).join(", ") || "—"}
                   </p>
                 </td>
                 <td className="px-4 py-3">
                   <p>{row.service_name}</p>
                   <p className="text-xs text-washoe-text-secondary">
-                    {row.shoe_count} pasang ·{" "}
+                    {row.shoe_count} pasang,{" "}
                     {formatRupiah(Number(row.service_price))}
                   </p>
                   {row.notes ? (

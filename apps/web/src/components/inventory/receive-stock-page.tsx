@@ -10,6 +10,7 @@ import {
   cardClassName,
   inputClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Product = { id: string; name: string; sku: string; stock_qty: number };
 type Supplier = { id: string; name: string; is_active: boolean };
@@ -97,21 +98,20 @@ export function ReceiveStockPage() {
         title="Barang masuk"
         description="Tambah stok dari pemasok (bisa beberapa baris sekaligus)."
       />
-      <form onSubmit={onSubmit} className={`${cardClassName} max-w-3xl space-y-4`}>
+      <form
+        onSubmit={onSubmit}
+        className={`${cardClassName} max-w-3xl space-y-4`}
+      >
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Pemasok">
-            <select
-              className={inputClassName}
+            <MenuSelect
               value={supplierId}
-              onChange={(e) => setSupplierId(e.target.value)}
-            >
-              <option value="">Opsional</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setSupplierId(next)}
+              options={[
+                { value: "", label: "Opsional" },
+                ...suppliers.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
           </Field>
           <Field label="Catatan">
             <input
@@ -124,7 +124,9 @@ export function ReceiveStockPage() {
 
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-washoe-text">Baris barang</h2>
+            <h2 className="text-sm font-semibold text-washoe-text">
+              Baris barang
+            </h2>
             <button
               type="button"
               className={buttonGhostClassName}
@@ -138,25 +140,23 @@ export function ReceiveStockPage() {
               key={line.key}
               className="grid gap-2 rounded-xl border border-washoe-border bg-washoe-bg p-3 md:grid-cols-[1.4fr_100px_120px_auto]"
             >
-              <select
-                className={inputClassName}
-                required
+              <MenuSelect
                 value={line.product_id}
-                onChange={(e) =>
+                onValueChange={(next) =>
                   setLines((prev) =>
                     prev.map((l, i) =>
-                      i === index ? { ...l, product_id: e.target.value } : l,
+                      i === index ? { ...l, product_id: next } : l,
                     ),
                   )
                 }
-              >
-                <option value="">Pilih produk</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.sku}) · stok {p.stock_qty}
-                  </option>
-                ))}
-              </select>
+                options={products.map((p) => ({
+                  value: p.id,
+                  label: `${p.name} (${p.sku})`,
+                  detail: `stok ${p.stock_qty}`,
+                }))}
+                required
+                placeholder="Pilih produk"
+              />
               <input
                 className={inputClassName}
                 type="number"
@@ -201,7 +201,9 @@ export function ReceiveStockPage() {
         </div>
 
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        {message ? <p className="text-sm text-washoe-success">{message}</p> : null}
+        {message ? (
+          <p className="text-sm text-washoe-success">{message}</p>
+        ) : null}
         <button className={buttonPrimaryClassName} disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan barang masuk"}
         </button>

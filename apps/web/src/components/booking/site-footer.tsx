@@ -11,7 +11,7 @@ export function SiteFooter() {
               Sepatu kotor numpuk? Biar kami yang jemput.
             </h2>
             <p className="mt-3 text-[15px] text-white/70">
-              Gratis ongkir se-Malang Raya. Bisa juga tanya dulu lewat WhatsApp.
+              Gratis ongkir khusus Tidar, Dieng, Sigura-Gura, Araya, dan Gadang. Bisa juga tanya dulu lewat WhatsApp.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

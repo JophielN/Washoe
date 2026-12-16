@@ -183,7 +183,7 @@ export function ReportsPage() {
               <li key={row.name} className="flex justify-between gap-3">
                 <span>{row.name}</span>
                 <span className="text-washoe-text-secondary">
-                  {row.qty} · {formatRupiah(row.amount)}
+                  {row.qty} terjual, {formatRupiah(row.amount)}
                 </span>
               </li>
             ))}
@@ -196,7 +196,7 @@ export function ReportsPage() {
               <li key={row.name} className="flex justify-between gap-3">
                 <span>{row.name}</span>
                 <span className="text-washoe-text-secondary">
-                  {row.qty} · {formatRupiah(row.amount)}
+                  {row.qty} terjual, {formatRupiah(row.amount)}
                 </span>
               </li>
             ))}

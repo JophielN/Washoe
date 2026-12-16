@@ -8,6 +8,7 @@ import {
   buttonPrimaryClassName,
   inputClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Product = {
   id: string;
@@ -49,7 +50,9 @@ export function ConsumeStockPage() {
           }),
         },
       );
-      setMessage(`Pemakaian dicatat. Sisa ${product.name}: ${product.stock_qty}`);
+      setMessage(
+        `Pemakaian dicatat. Sisa ${product.name}: ${product.stock_qty}`,
+      );
       setForm((f) => ({ ...f, quantity: "1", notes: "" }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mencatat pemakaian");
@@ -67,21 +70,19 @@ export function ConsumeStockPage() {
         className="max-w-lg space-y-4 rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm shadow-sm"
       >
         <Field label="Bahan">
-          <select
-            className={inputClassName}
-            required
+          <MenuSelect
             value={form.product_id}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, product_id: e.target.value }))
+            onValueChange={(next) =>
+              setForm((f) => ({ ...f, product_id: next }))
             }
-          >
-            <option value="">Pilih bahan</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · stok {p.stock_qty}
-              </option>
-            ))}
-          </select>
+            options={products.map((p) => ({
+              value: p.id,
+              label: p.name,
+              detail: `stok ${p.stock_qty}`,
+            }))}
+            required
+            placeholder="Pilih bahan"
+          />
         </Field>
         {products.length === 0 ? (
           <p className="text-sm text-washoe-text-muted">
@@ -109,8 +110,13 @@ export function ConsumeStockPage() {
           />
         </Field>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        {message ? <p className="text-sm text-washoe-success">{message}</p> : null}
-        <button className={buttonPrimaryClassName} disabled={products.length === 0}>
+        {message ? (
+          <p className="text-sm text-washoe-success">{message}</p>
+        ) : null}
+        <button
+          className={buttonPrimaryClassName}
+          disabled={products.length === 0}
+        >
           Catat pemakaian
         </button>
       </form>

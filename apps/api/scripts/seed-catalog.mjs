@@ -15,21 +15,21 @@ if (!url || url.includes("PASSWORD_ANDA")) {
 const services = [
   {
     name: "Standard Clean",
-    description: "2–3 hari · Upper, Midsole, Outsole",
+    description: "2–3 hari, Upper, Midsole, Outsole",
     price: 30000,
     estimated_minutes: 60 * 24 * 3, // up to 3 days
     is_active: true,
   },
   {
     name: "Deep Clean",
-    description: "3 hari · Upper, Midsole, Outsole, Inside",
+    description: "3 hari, Upper, Midsole, Outsole, Inside",
     price: 35000,
     estimated_minutes: 60 * 24 * 3,
     is_active: true,
   },
   {
     name: "Express Clean",
-    description: "1 hari · Upper, Midsole, Outsole, Inside",
+    description: "1 hari, Upper, Midsole, Outsole, Inside",
     price: 50000,
     estimated_minutes: 60 * 24 * 1,
     is_active: true,
@@ -39,10 +39,10 @@ const services = [
 const store = {
   id: 1,
   store_name: "Washoe — Cuci Sepatu Malang",
-  address: "Malang Raya · Free pick-up: Tidar, Dieng, Sigura-Gura, Araya, Gadang",
+  address: "Malang Raya, Free pick-up: Tidar, Dieng, Sigura-Gura, Araya, Gadang",
   phone: "+6289503312319",
   note_footer:
-    "Terima kasih sudah cuci di Washoe. FREE ONGKIR area Malang Raya · Pick Up · IG @washoe.idn · WA +6289503312319",
+    "Terima kasih sudah cuci di Washoe. FREE ONGKIR Tidar, Dieng, Sigura-Gura, Araya, Gadang, IG @washoe.idn, WA +6289503312319",
   open_time: "09:00",
   close_time: "21:00",
   tracking_enabled: true,

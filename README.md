@@ -57,6 +57,9 @@ npm run dev:web
 - API: http://localhost:3001/api
 - Health: http://localhost:3001/api/health
 
+Opsional (Windows): `npm run db:start`, `db:stop`, dan `db:status` mengatur server PostgreSQL
+terpisah di `~/washoe-db` (port 5433), kalau server itu sudah dibuat dengan `initdb`.
+
 Lihat/ubah isi database: pgAdmin, atau `npm run db:studio` (Prisma Studio).
 
 ## Mengubah struktur database

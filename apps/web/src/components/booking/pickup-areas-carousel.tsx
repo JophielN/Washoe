@@ -11,6 +11,11 @@ const PICKUP_AREAS = [
   "Gadang",
 ] as const;
 
+/** Gratis antar-jemput hanya berlaku di daerah pada PICKUP_AREAS. */
+export function isFreePickupArea(area: string) {
+  return (PICKUP_AREAS as readonly string[]).includes(area);
+}
+
 type PickupAreasCarouselProps = {
   onSelect?: (area: string) => void;
   className?: string;
@@ -113,7 +118,7 @@ export function PickupAreasCarousel({
                   warm ? "text-washoe-text-secondary" : "text-white/55",
                 ].join(" ")}
               >
-                Area jemput gratis · Malang Raya
+                Gratis antar-jemput
               </p>
             </button>
           ))}
@@ -155,7 +160,7 @@ export function PickupAreasCarousel({
         >
           {area}
         </span>
-        {" · "}WA +62 895 0331 2319 · IG washoe.idn
+        {", "}WA +62 895 0331 2319, IG washoe.idn
       </p>
     </div>
   );

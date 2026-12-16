@@ -123,7 +123,7 @@ export default function CustomerAccountPage() {
           </h1>
           <p className="mt-2 text-sm text-white/70">
             {data?.email}
-            {data?.phone ? ` · ${data.phone}` : null}
+            {data?.phone ? `, ${data.phone}` : null}
           </p>
         </div>
       </div>
@@ -251,8 +251,8 @@ export default function CustomerAccountPage() {
                             {row.code}
                           </p>
                           <p className="mt-1 text-sm text-washoe-text-secondary">
-                            {row.service_name} · {row.shoe_count} pasang
-                            {row.area ? ` · ${row.area}` : null}
+                            {row.service_name}, {row.shoe_count} pasang
+                            {row.area ? `, ${row.area}` : null}
                           </p>
                         </div>
                         <div className="text-right text-xs text-washoe-text-muted">
@@ -299,7 +299,7 @@ export default function CustomerAccountPage() {
                           </p>
                         </div>
                         <p className="mt-1 text-xs text-washoe-text-muted">
-                          {order.payment_status} ·{" "}
+                          {order.payment_status},{" "}
                           {new Date(order.created_at).toLocaleDateString(
                             "id-ID",
                           )}

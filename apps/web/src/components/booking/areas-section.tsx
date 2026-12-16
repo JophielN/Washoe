@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PickupAreasCarousel, PICKUP_AREAS } from "@/components/booking/pickup-areas-carousel";
+import { PickupAreasCarousel, PICKUP_AREAS, isFreePickupArea } from "@/components/booking/pickup-areas-carousel";
 
 type AreasSectionProps = {
   onSelect: (area: string) => void;
@@ -34,14 +34,14 @@ export function AreasSection({ onSelect, selectedArea }: AreasSectionProps) {
             Area jemput
           </p>
           <h2 className="mt-2 text-3xl leading-tight font-semibold tracking-[-0.02em] text-washoe-c-ink md:text-[2.75rem]">
-            Gratis ongkir se-Malang Raya.
+            Gratis ongkir khusus 5 daerah.
           </h2>
           <p className="mt-3 max-w-md text-[15px] leading-relaxed text-washoe-c-muted">
             Pilih area di bawah — kami atur jadwal jemput setelah reservasi
             terbayar.
           </p>
           <p className="mt-5 text-[15px] font-medium text-washoe-c-navy">
-            Ongkir Rp0 · {active}
+            {isFreePickupArea(active) ? "Ongkir Rp0" : "Belum termasuk ongkir"} untuk {active}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {PICKUP_AREAS.map((name) => {

@@ -10,6 +10,7 @@ import {
   buttonPrimaryClassName,
   inputClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Category = { id: string; name: string };
 
@@ -180,20 +181,19 @@ export function ProductsManager() {
             />
           </Field>
           <Field label="Kategori">
-            <select
-              className={inputClassName}
+            <MenuSelect
               value={form.category_id}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, category_id: e.target.value }))
+              onValueChange={(next) =>
+                setForm((f) => ({ ...f, category_id: next }))
               }
-            >
-              <option value="">Tanpa kategori</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "Tanpa kategori" },
+                ...categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.name,
+                })),
+              ]}
+            />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Harga jual">
@@ -247,19 +247,19 @@ export function ProductsManager() {
             </Field>
           </div>
           <Field label="Jenis">
-            <select
-              className={inputClassName}
+            <MenuSelect
               value={form.product_kind}
-              onChange={(e) =>
+              onValueChange={(next) =>
                 setForm((f) => ({
                   ...f,
-                  product_kind: e.target.value as "sellable" | "consumable",
+                  product_kind: next,
                 }))
               }
-            >
-              <option value="sellable">Dijual (retail)</option>
-              <option value="consumable">Bahan habis pakai</option>
-            </select>
+              options={[
+                { value: "sellable", label: "Dijual (retail)" },
+                { value: "consumable", label: "Bahan habis pakai" },
+              ]}
+            />
           </Field>
           <label className="flex items-center gap-2 text-sm text-washoe-text-secondary">
             <input
@@ -330,9 +330,7 @@ export function ProductsManager() {
                       {row.sku}
                     </td>
                     <td className="px-4 py-3 text-washoe-text-secondary">
-                      {row.product_kind === "consumable"
-                        ? "Bahan"
-                        : "Retail"}
+                      {row.product_kind === "consumable" ? "Bahan" : "Retail"}
                     </td>
                     <td className="px-4 py-3">
                       {formatRupiah(Number(row.sell_price))}

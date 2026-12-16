@@ -23,6 +23,7 @@ import {
   buttonPrimaryClassName,
   inputClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type OrderDetail = Omit<PrintOrder, "payments"> & {
   id: string;
@@ -96,8 +97,7 @@ export function OrderDetailPage() {
         `/orders?search=${encodeURIComponent(search.trim())}`,
       );
       const exact = list.find(
-        (row) =>
-          row.order_number.toLowerCase() === search.trim().toLowerCase(),
+        (row) => row.order_number.toLowerCase() === search.trim().toLowerCase(),
       );
       const found = exact ?? list[0];
       if (!found) {
@@ -124,7 +124,9 @@ export function OrderDetailPage() {
       );
       setAmount("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menambah pembayaran");
+      setError(
+        err instanceof Error ? err.message : "Gagal menambah pembayaran",
+      );
     }
   }
 
@@ -325,7 +327,7 @@ export function OrderDetailPage() {
                 {(item.shoe_items ?? []).map((shoe) => (
                   <StatusBadge
                     key={shoe.tag_number}
-                    label={`${shoe.tag_number} · ${shoeStatusLabel[shoe.status ?? ""] ?? shoe.status}`}
+                    label={`${shoe.tag_number}, ${shoeStatusLabel[shoe.status ?? ""] ?? shoe.status}`}
                     tone="info"
                   />
                 ))}
@@ -352,16 +354,18 @@ export function OrderDetailPage() {
               onChange={(e) => setAmount(e.target.value)}
               placeholder="Nominal"
             />
-            <select
-              className={`${inputClassName} max-w-[160px]`}
+            <MenuSelect
               value={method}
-              onChange={(e) => setMethod(e.target.value)}
-            >
-              <option value="cash">Tunai</option>
-              <option value="qris">QRIS</option>
-              <option value="transfer">Transfer</option>
-              <option value="debit">Debit</option>
-            </select>
+              onValueChange={(next) => setMethod(next)}
+              options={[
+                { value: "cash", label: "Tunai" },
+                { value: "qris", label: "QRIS" },
+                { value: "transfer", label: "Transfer" },
+                { value: "debit", label: "Debit" },
+              ]}
+              className="max-w-[160px]"
+              aria-label="Metode pembayaran"
+            />
             <button
               type="button"
               className={buttonPrimaryClassName}
@@ -382,7 +386,7 @@ export function OrderDetailPage() {
             (order.payments ?? []).map((p) => (
               <li key={p.id} className="flex justify-between">
                 <span>
-                  {paymentMethodLabel[p.method] ?? p.method} ·{" "}
+                  {paymentMethodLabel[p.method] ?? p.method},{" "}
                   {new Date(p.paid_at).toLocaleString("id-ID")}
                 </span>
                 <span>{formatRupiah(Number(p.amount))}</span>
