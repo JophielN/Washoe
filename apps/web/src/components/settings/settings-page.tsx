@@ -25,7 +25,7 @@ export function SettingsPage() {
     address: "Malang Raya",
     phone: "+6289503312319",
     note_footer:
-      "Terima kasih sudah cuci di Washoe. IG @washoe.idn · WA +6289503312319",
+      "Terima kasih sudah cuci di Washoe. IG @washoe.idn, WA +6289503312319",
     open_time: "09:00",
     close_time: "21:00",
     tracking_enabled: true,

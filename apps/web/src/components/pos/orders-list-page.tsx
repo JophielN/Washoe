@@ -10,7 +10,13 @@ import {
 } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { inputClassName, buttonGhostClassName, tableHeadRowClassName, tableWrapClassName } from "@/components/ui/form";
+import {
+  inputClassName,
+  buttonGhostClassName,
+  tableHeadRowClassName,
+  tableWrapClassName,
+} from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type OrderRow = {
   id: string;
@@ -39,8 +45,9 @@ function workLabel(order: OrderRow) {
       (i.shoe_items ?? []).map((s) => s.status),
     ) ?? [];
   if (statuses.length === 0) {
-    const products = order.order_items?.filter((i) => i.item_type === "product")
-      .length;
+    const products = order.order_items?.filter(
+      (i) => i.item_type === "product",
+    ).length;
     return products ? "Produk" : "-";
   }
   if (statuses.every((s) => s === "picked_up")) return "Diambil";
@@ -99,17 +106,23 @@ export function OrdersListPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
-          className={`${inputClassName} max-w-[180px]`}
+        <MenuSelect
           value={paymentStatus}
-          onChange={(e) => setPaymentStatus(e.target.value)}
+          onValueChange={(next) => setPaymentStatus(next)}
+          options={[
+            { value: "", label: "Semua pembayaran" },
+            { value: "unpaid", label: "Belum lunas" },
+            { value: "partial", label: "Sebagian" },
+            { value: "paid", label: "Lunas" },
+          ]}
+          className="max-w-[180px]"
+          aria-label="Status pembayaran"
+        />
+        <button
+          type="button"
+          className={buttonGhostClassName}
+          onClick={() => void load()}
         >
-          <option value="">Semua pembayaran</option>
-          <option value="unpaid">Belum lunas</option>
-          <option value="partial">Sebagian</option>
-          <option value="paid">Lunas</option>
-        </select>
-        <button type="button" className={buttonGhostClassName} onClick={() => void load()}>
           Filter
         </button>
       </div>
@@ -144,10 +157,12 @@ export function OrdersListPage() {
             ) : (
               rows.map((row) => {
                 const itemCount = row.order_items?.length ?? 0;
-                const jasa = row.order_items?.filter((i) => i.item_type === "service")
-                  .length ?? 0;
-                const produk = row.order_items?.filter((i) => i.item_type === "product")
-                  .length ?? 0;
+                const jasa =
+                  row.order_items?.filter((i) => i.item_type === "service")
+                    .length ?? 0;
+                const produk =
+                  row.order_items?.filter((i) => i.item_type === "product")
+                    .length ?? 0;
                 return (
                   <tr
                     key={row.id}
@@ -165,9 +180,7 @@ export function OrdersListPage() {
                       {row.customers?.full_name ?? "Walk-in"}
                     </td>
                     <td className="px-4 py-3 text-washoe-text-secondary">
-                      {itemCount
-                        ? `${jasa} jasa · ${produk} produk`
-                        : "-"}
+                      {itemCount ? `${jasa} jasa, ${produk} produk` : "-"}
                     </td>
                     <td className="px-4 py-3">
                       {formatRupiah(Number(row.total_amount))}

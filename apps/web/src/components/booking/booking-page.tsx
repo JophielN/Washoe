@@ -8,6 +8,10 @@ import { Check } from "lucide-react";
 import { AreasSection } from "@/components/booking/areas-section";
 import { HeroSection } from "@/components/booking/hero-section";
 import { HowItWorksSection } from "@/components/booking/how-it-works-section";
+import {
+  PICKUP_AREAS,
+  isFreePickupArea,
+} from "@/components/booking/pickup-areas-carousel";
 import { PackagesSection } from "@/components/booking/packages-section";
 import { ResultsSection } from "@/components/booking/results-section";
 import { SiteFooter } from "@/components/booking/site-footer";
@@ -16,13 +20,14 @@ import { StickyReservasiCta } from "@/components/booking/sticky-reservasi-cta";
 import { apiFetch, publicApiFetch } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import { getToken } from "@/lib/auth";
+import { PRICELIST, isLocalServiceId } from "@/lib/pricelist";
 import {
   Field,
   buttonGhostClassName,
   buttonPrimaryClassName,
   inputClassName,
-  selectClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Service = {
   id: string;
@@ -106,8 +111,8 @@ async function ensureSnap(jsUrl: string, clientKey: string) {
 export function BookingPage() {
   const searchParams = useSearchParams();
   const reduce = useReducedMotion();
-  const [services, setServices] = useState<Service[]>([]);
-  const [serviceId, setServiceId] = useState("");
+  const [services, setServices] = useState<Service[]>(PRICELIST);
+  const [serviceId, setServiceId] = useState(PRICELIST[0].id);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [area, setArea] = useState<string>(AREAS[0]);
@@ -128,8 +133,13 @@ export function BookingPage() {
     void (async () => {
       try {
         const rows = await publicApiFetch<Service[]>("/reservations/catalog");
+        if (!rows[0]) return;
         setServices(rows);
-        if (rows[0]) setServiceId(rows[0].id);
+        // Pertahankan paket yang sudah dipilih saat pricelist lokal diganti katalog
+        setServiceId((current) => {
+          const name = PRICELIST.find((p) => p.id === current)?.name;
+          return (rows.find((r) => r.name === name) ?? rows[0]).id;
+        });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Gagal memuat jasa");
       }
@@ -291,6 +301,12 @@ export function BookingPage() {
       setStep(1);
       return;
     }
+    if (isLocalServiceId(serviceId)) {
+      setError(
+        "Server Washoe belum terhubung. Muat ulang halaman, lalu coba lagi.",
+      );
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -367,7 +383,6 @@ export function BookingPage() {
           id="reservasi"
           className="font-landing relative bg-white px-4 py-20 pb-28 md:px-6 md:py-24 md:pb-24"
         >
-
           <div className="relative mx-auto max-w-6xl">
             <p className="text-[15px] font-medium text-washoe-c-blue">
               Reservasi
@@ -538,18 +553,17 @@ export function BookingPage() {
                       />
                     </Field>
                     <Field label="Paket jasa" className="md:col-span-2">
-                      <select
-                        className={`${selectClassName} washoe-glass-field`}
-                        required
+                      <MenuSelect
                         value={serviceId}
-                        onChange={(e) => setServiceId(e.target.value)}
-                      >
-                        {services.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} — {formatRupiah(Number(s.price))}
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={(next) => setServiceId(next)}
+                        options={services.map((s) => ({
+                          value: s.id,
+                          label: s.name,
+                          detail: formatRupiah(Number(s.price)),
+                        }))}
+                        required
+                        triggerClassName="washoe-glass-field"
+                      />
                     </Field>
                     <Field label="Jumlah pasang" className="md:col-span-2">
                       <input
@@ -568,30 +582,20 @@ export function BookingPage() {
                 {step === 2 ? (
                   <div className="grid gap-4 md:grid-cols-2">
                     <Field label="Area pick-up">
-                      <select
-                        className={`${selectClassName} washoe-glass-field`}
+                      <MenuSelect
                         value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                      >
-                        {AREAS.map((a) => (
-                          <option key={a} value={a}>
-                            {a}
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={(next) => setArea(next)}
+                        options={AREAS.map((a) => ({ value: a, label: a }))}
+                        triggerClassName="washoe-glass-field"
+                      />
                     </Field>
                     <Field label="Slot waktu">
-                      <select
-                        className={`${selectClassName} washoe-glass-field`}
+                      <MenuSelect
                         value={preferredSlot}
-                        onChange={(e) => setPreferredSlot(e.target.value)}
-                      >
-                        {SLOTS.map((s) => (
-                          <option key={s.value} value={s.value}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
+                        onValueChange={(next) => setPreferredSlot(next)}
+                        options={[...SLOTS]}
+                        triggerClassName="washoe-glass-field"
+                      />
                     </Field>
                     <Field label="Alamat jemput" className="md:col-span-2">
                       <input
@@ -629,35 +633,39 @@ export function BookingPage() {
                     </p>
                     <ul className="space-y-1.5 text-washoe-text-secondary">
                       <li>
-                        <span className="text-washoe-text-muted">Nama · </span>
-                        {customerName} · {phone}
+                        <span className="text-washoe-text-muted">Nama: </span>
+                        {customerName}, {phone}
                       </li>
                       <li>
-                        <span className="text-washoe-text-muted">Paket · </span>
+                        <span className="text-washoe-text-muted">Paket: </span>
                         {selected?.name ?? "—"} × {shoeCount} pasang
                       </li>
                       <li>
-                        <span className="text-washoe-text-muted">Jemput · </span>
+                        <span className="text-washoe-text-muted">Jemput: </span>
                         {area}
-                        {address ? ` · ${address}` : ""}
+                        {address ? `, ${address}` : ""}
                       </li>
                       <li>
-                        <span className="text-washoe-text-muted">Waktu · </span>
-                        {preferredDate || "fleksibel"} · {slotLabel}
+                        <span className="text-washoe-text-muted">Waktu: </span>
+                        {preferredDate || "fleksibel"}, {slotLabel}
                       </li>
                     </ul>
                     <p className="pt-2 text-base font-semibold text-washoe-text">
                       Total: {formatRupiah(estimate)}
                     </p>
+                    {!isFreePickupArea(area) ? (
+                      <p className="text-washoe-text-muted">
+                        Belum termasuk ongkir. Gratis antar-jemput khusus{" "}
+                        {PICKUP_AREAS.join(", ")}.
+                      </p>
+                    ) : null}
                   </div>
                 ) : null}
 
                 {stepError ? (
                   <p className="text-sm text-red-600">{stepError}</p>
                 ) : null}
-                {error ? (
-                  <p className="text-sm text-red-600">{error}</p>
-                ) : null}
+                {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
                 <div className="flex flex-wrap gap-2 pt-1">
                   {step > 1 ? (
@@ -683,9 +691,7 @@ export function BookingPage() {
                       disabled={saving || paying || !serviceId}
                       className={buttonPrimaryClassName}
                     >
-                      {saving || paying
-                        ? "Memproses..."
-                        : "Reservasi & bayar"}
+                      {saving || paying ? "Memproses..." : "Reservasi & bayar"}
                     </button>
                   )}
                 </div>

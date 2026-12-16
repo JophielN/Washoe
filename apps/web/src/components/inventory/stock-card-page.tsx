@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
-import { inputClassName, buttonGhostClassName } from "@/components/ui/form";
+import { buttonGhostClassName } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Product = { id: string; name: string; sku: string };
 type Movement = {
@@ -56,19 +57,25 @@ export function StockCardPage() {
         description="Riwayat keluar-masuk barang."
       />
       <div className="mb-4 flex flex-wrap gap-2">
-        <select
-          className={`${inputClassName} max-w-sm`}
+        <MenuSelect
           value={productId}
-          onChange={(e) => setProductId(e.target.value)}
+          onValueChange={(next) => setProductId(next)}
+          options={[
+            { value: "", label: "Semua produk" },
+            ...products.map((p) => ({
+              value: p.id,
+              label: p.name,
+              detail: p.sku,
+            })),
+          ]}
+          className="max-w-sm"
+          aria-label="Produk"
+        />
+        <button
+          type="button"
+          className={buttonGhostClassName}
+          onClick={() => void load()}
         >
-          <option value="">Semua produk</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.sku})
-            </option>
-          ))}
-        </select>
-        <button type="button" className={buttonGhostClassName} onClick={() => void load()}>
           Tampilkan
         </button>
       </div>
@@ -101,9 +108,7 @@ export function StockCardPage() {
                   <td className="px-4 py-3 text-washoe-text-secondary">
                     {new Date(row.created_at).toLocaleString("id-ID")}
                   </td>
-                  <td className="px-4 py-3">
-                    {row.products?.name ?? "-"}
-                  </td>
+                  <td className="px-4 py-3">{row.products?.name ?? "-"}</td>
                   <td className="px-4 py-3">{row.movement_type}</td>
                   <td className="px-4 py-3">{row.quantity}</td>
                   <td className="px-4 py-3">{row.balance_after}</td>

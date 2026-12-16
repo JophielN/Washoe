@@ -18,8 +18,8 @@ import {
   buttonGhostClassName,
   buttonPrimaryClassName,
   inputClassName,
-  selectClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Customer = { id: string; full_name: string; phone: string };
 type Service = { id: string; name: string; price: number; is_active: boolean };
@@ -66,15 +66,15 @@ export function KasirPage() {
   const [discountMode, setDiscountMode] = useState<"rp" | "percent">("rp");
   const [discount, setDiscount] = useState("0");
   const [payAmount, setPayAmount] = useState("");
-  const [payMethod, setPayMethod] = useState<"cash" | "qris" | "transfer" | "debit">(
-    "cash",
-  );
+  const [payMethod, setPayMethod] = useState<
+    "cash" | "qris" | "transfer" | "debit"
+  >("cash");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [lastOrder, setLastOrder] = useState<(PrintOrder & { id?: string }) | null>(
-    null,
-  );
+  const [lastOrder, setLastOrder] = useState<
+    (PrintOrder & { id?: string }) | null
+  >(null);
 
   useEffect(() => {
     void (async () => {
@@ -154,7 +154,8 @@ export function KasirPage() {
     setError(null);
     setCart((prev) => {
       const existing = prev.find(
-        (item) => item.item_type === "product" && item.product_id === product.id,
+        (item) =>
+          item.item_type === "product" && item.product_id === product.id,
       );
       if (existing && existing.item_type === "product") {
         if (existing.quantity >= product.stock_qty) {
@@ -241,7 +242,10 @@ export function KasirPage() {
         description="Transaksi cepat: jasa, produk, DP, cetak nota & tag."
       />
 
-      <form onSubmit={onSubmit} className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+      <form
+        onSubmit={onSubmit}
+        className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]"
+      >
         <div className="space-y-4">
           <section className="rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -272,19 +276,20 @@ export function KasirPage() {
                 Cari
               </button>
             </div>
-            <select
-              className={`${selectClassName} mt-3`}
+            <MenuSelect
               value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
+              onValueChange={(next) => setCustomerId(next)}
+              options={[
+                { value: "", label: "Walk-in / tanpa pelanggan" },
+                ...customers.map((c) => ({
+                  value: c.id,
+                  label: c.full_name,
+                  detail: c.phone,
+                })),
+              ]}
+              className="mt-3"
               aria-label="Pilih pelanggan"
-            >
-              <option value="">Walk-in / tanpa pelanggan</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.full_name} · {c.phone}
-                </option>
-              ))}
-            </select>
+            />
           </section>
 
           <section className="rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm">
@@ -338,7 +343,7 @@ export function KasirPage() {
                 >
                   <p className="text-sm text-washoe-text">{product.name}</p>
                   <p className="mt-1 text-xs text-washoe-text-muted">
-                    {formatRupiah(Number(product.sell_price))} · stok{" "}
+                    {formatRupiah(Number(product.sell_price))}, stok{" "}
                     <span
                       className={
                         product.stock_qty <= 0 ? "text-washoe-warning" : ""
@@ -389,7 +394,7 @@ export function KasirPage() {
                           {formatRupiah(item.unit_price)}
                           {item.item_type === "product"
                             ? ` × ${item.quantity}`
-                            : ` · ${item.shoes.length} pasang`}
+                            : `, ${item.shoes.length} pasang`}
                         </p>
                       </div>
                       <button
@@ -560,17 +565,15 @@ export function KasirPage() {
             </div>
 
             <div className="grid grid-cols-[110px_1fr] gap-2">
-              <select
-                className={selectClassName}
+              <MenuSelect
                 value={discountMode}
-                onChange={(e) =>
-                  setDiscountMode(e.target.value as "rp" | "percent")
-                }
+                onValueChange={(next) => setDiscountMode(next)}
+                options={[
+                  { value: "rp", label: "Diskon Rp" },
+                  { value: "percent", label: "Diskon %" },
+                ]}
                 aria-label="Mode diskon"
-              >
-                <option value="rp">Diskon Rp</option>
-                <option value="percent">Diskon %</option>
-              </select>
+              />
               <input
                 className={inputClassName}
                 type="number"
@@ -624,20 +627,16 @@ export function KasirPage() {
               />
             </Field>
             <Field label="Metode">
-              <select
-                className={selectClassName}
+              <MenuSelect
                 value={payMethod}
-                onChange={(e) =>
-                  setPayMethod(
-                    e.target.value as "cash" | "qris" | "transfer" | "debit",
-                  )
-                }
-              >
-                <option value="cash">Tunai</option>
-                <option value="qris">QRIS</option>
-                <option value="transfer">Transfer</option>
-                <option value="debit">Debit</option>
-              </select>
+                onValueChange={(next) => setPayMethod(next)}
+                options={[
+                  { value: "cash", label: "Tunai" },
+                  { value: "qris", label: "QRIS" },
+                  { value: "transfer", label: "Transfer" },
+                  { value: "debit", label: "Debit" },
+                ]}
+              />
             </Field>
             <Field label="Catatan">
               <textarea
@@ -663,7 +662,7 @@ export function KasirPage() {
           {lastOrder ? (
             <section className="rounded-2xl border border-washoe-primary/40 bg-washoe-primary/10 p-5">
               <p className="text-sm text-washoe-text-secondary">
-                Berhasil ·{" "}
+                Berhasil:{" "}
                 <span className="font-semibold text-washoe-text">
                   {lastOrder.order_number}
                 </span>

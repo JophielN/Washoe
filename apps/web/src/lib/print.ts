@@ -45,7 +45,7 @@ export function buildNotaHtml(
       ${(item.shoe_items ?? [])
         .map(
           (shoe) =>
-            `<tr><td colspan="2" style="padding-left:12px;color:#555">Tag ${shoe.tag_number}${shoe.brand ? ` · ${shoe.brand}` : ""}${shoe.color ? ` · ${shoe.color}` : ""}</td></tr>`,
+            `<tr><td colspan="2" style="padding-left:12px;color:#555">Tag ${shoe.tag_number}${shoe.brand ? `, ${shoe.brand}` : ""}${shoe.color ? `, ${shoe.color}` : ""}</td></tr>`,
         )
         .join("")}`,
     )
@@ -54,7 +54,7 @@ export function buildNotaHtml(
   const storeName = store?.store_name || "WASHOE";
   const footer =
     store?.note_footer ||
-    "Terima kasih sudah cuci di Washoe. IG @washoe.idn · WA +6289503312319";
+    "Terima kasih sudah cuci di Washoe. IG @washoe.idn, WA +6289503312319";
 
   return `<!doctype html>
 <html>
@@ -73,7 +73,7 @@ export function buildNotaHtml(
 </head>
 <body>
   <h1>${storeName}</h1>
-  <div class="muted">Nota transaksi${store?.phone ? ` · ${store.phone}` : ""}</div>
+  <div class="muted">Nota transaksi${store?.phone ? `, ${store.phone}` : ""}</div>
   <p>
     <strong>${order.order_number}</strong><br/>
     ${order.customers?.full_name ?? "Pelanggan walk-in"}

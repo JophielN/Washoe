@@ -5,7 +5,7 @@ const STEPS = [
   },
   {
     title: "Kami jemput",
-    body: "Kurir datang sesuai slot yang kamu pilih: pagi, siang, atau sore. Ongkir Rp0 se-Malang Raya.",
+    body: "Kurir datang sesuai slot yang kamu pilih: pagi, siang, atau sore. Ongkir Rp0 untuk Tidar, Dieng, Sigura-Gura, Araya, dan Gadang.",
   },
   {
     title: "Dicuci per pasang",

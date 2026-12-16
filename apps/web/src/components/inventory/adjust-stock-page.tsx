@@ -8,6 +8,7 @@ import {
   buttonPrimaryClassName,
   inputClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Product = { id: string; name: string; sku: string; stock_qty: number };
 
@@ -61,21 +62,19 @@ export function AdjustStockPage() {
         className="max-w-lg space-y-4 rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm shadow-sm"
       >
         <Field label="Produk">
-          <select
-            className={inputClassName}
-            required
+          <MenuSelect
             value={form.product_id}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, product_id: e.target.value }))
+            onValueChange={(next) =>
+              setForm((f) => ({ ...f, product_id: next }))
             }
-          >
-            <option value="">Pilih produk</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · stok {p.stock_qty}
-              </option>
-            ))}
-          </select>
+            options={products.map((p) => ({
+              value: p.id,
+              label: p.name,
+              detail: `stok ${p.stock_qty}`,
+            }))}
+            required
+            placeholder="Pilih produk"
+          />
         </Field>
         <Field label="Selisih qty">
           <input
@@ -98,7 +97,9 @@ export function AdjustStockPage() {
           />
         </Field>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        {message ? <p className="text-sm text-washoe-success">{message}</p> : null}
+        {message ? (
+          <p className="text-sm text-washoe-success">{message}</p>
+        ) : null}
         <button className={buttonPrimaryClassName}>Simpan penyesuaian</button>
       </form>
     </div>

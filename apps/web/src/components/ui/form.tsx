@@ -18,9 +18,9 @@ export function Field({ label, children, className }: FieldProps) {
 export const inputClassName =
   "w-full rounded-xl border border-washoe-border bg-washoe-surface px-3 py-2.5 text-sm text-washoe-text outline-none ring-washoe-primary placeholder:text-washoe-text-muted focus:ring-2";
 
-/** Native `<select>` styled like Washoe option dropdowns (chevron + padded). */
+/** Tombol pembuka MenuSelect (pengganti `<select>`). */
 export const selectClassName =
-  "w-full appearance-none rounded-xl border border-washoe-border bg-washoe-surface bg-[length:14px_14px] bg-[position:right_12px_center] bg-no-repeat px-3 py-2.5 pr-10 text-sm font-medium text-washoe-text outline-none ring-washoe-primary transition hover:border-washoe-primary/40 focus:ring-2 disabled:opacity-60 [background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%230b2545%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%226 9 12 15 18 9%22/%3E%3C/svg%3E')]";
+  "w-full rounded-xl border border-washoe-border bg-washoe-surface px-3 py-2.5 text-sm font-medium text-washoe-text outline-none ring-washoe-primary transition hover:border-washoe-primary/40 focus:ring-2 disabled:opacity-60";
 
 export const buttonPrimaryClassName =
   "inline-flex items-center justify-center rounded-xl bg-washoe-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-washoe-primary-hover disabled:opacity-60";

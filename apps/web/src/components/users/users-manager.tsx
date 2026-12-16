@@ -12,6 +12,7 @@ import {
   tableHeadRowClassName,
   tableWrapClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type UserRow = {
   id: string;
@@ -120,7 +121,9 @@ export function UsersManager() {
               type="email"
               required
               value={form.email}
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, email: e.target.value }))
+              }
             />
           </Field>
           <Field label="Password">
@@ -136,16 +139,14 @@ export function UsersManager() {
             />
           </Field>
           <Field label="Role">
-            <select
-              className={inputClassName}
+            <MenuSelect
               value={form.role}
-              onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
-            >
-              <option value="owner">owner</option>
-              <option value="admin">admin</option>
-              <option value="kasir">kasir</option>
-              <option value="washer">washer</option>
-            </select>
+              onValueChange={(next) => setForm((f) => ({ ...f, role: next }))}
+              options={["owner", "admin", "kasir", "washer"].map((r) => ({
+                value: r,
+                label: r,
+              }))}
+            />
           </Field>
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
           <button className={buttonPrimaryClassName} disabled={saving}>
@@ -191,18 +192,16 @@ export function UsersManager() {
                   </td>
                   <td className="px-4 py-3">
                     {editingId === row.id ? (
-                      <select
-                        className={inputClassName}
+                      <MenuSelect
                         value={editForm.role}
-                        onChange={(e) =>
-                          setEditForm((f) => ({ ...f, role: e.target.value }))
+                        onValueChange={(next) =>
+                          setEditForm((f) => ({ ...f, role: next }))
                         }
-                      >
-                        <option value="owner">owner</option>
-                        <option value="admin">admin</option>
-                        <option value="kasir">kasir</option>
-                        <option value="washer">washer</option>
-                      </select>
+                        options={["owner", "admin", "kasir", "washer"].map(
+                          (r) => ({ value: r, label: r }),
+                        )}
+                        aria-label="Role"
+                      />
                     ) : (
                       row.role
                     )}
