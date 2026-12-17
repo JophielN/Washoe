@@ -33,25 +33,42 @@ export class OrdersService {
   }
 
   async create(user: AuthUser, dto: CreateOrderDto) {
-    const summary = await db(
-      this.prisma.callFunction<{ id: string }>('create_pos_order', [
-        {
-          value: JSON.stringify({
-            cashier_id: user.id,
-            customer_id: dto.customer_id ?? null,
-            notes: dto.notes ?? null,
-            discount_amount: dto.discount_amount ?? 0,
-            payment_amount: dto.payment_amount ?? 0,
-            payment_method: dto.payment_method ?? null,
-            payment_reference: dto.payment_reference ?? null,
-            items: dto.items,
-          }),
-          cast: 'jsonb',
-        },
-      ]),
-      'Failed to create order',
+    const payload = JSON.stringify({
+      cashier_id: user.id,
+      customer_id: dto.customer_id ?? null,
+      notes: dto.notes ?? null,
+      discount_amount: dto.discount_amount ?? 0,
+      payment_amount: dto.payment_amount ?? 0,
+      payment_method: dto.payment_method ?? null,
+      payment_reference: dto.payment_reference ?? null,
+      items: dto.items,
+    });
+    const id = await db(
+      this.db.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<Array<{ id: string }>>`
+          select (public.create_pos_order(${payload}::jsonb) ->> 'id') as id`;
+        const orderId = rows[0].id;
+        if (dto.reservation_id) {
+          // Kolom reservation_id unik: satu reservasi hanya jadi satu pesanan
+          const linked = await tx.reservations.updateMany({
+            where: { id: dto.reservation_id, status: { not: 'cancelled' } },
+            data: { status: 'completed' },
+          });
+          if (linked.count === 0) {
+            throw new BadRequestException(
+              'Reservasi tidak ditemukan atau sudah dibatalkan',
+            );
+          }
+          await tx.orders.update({
+            where: { id: orderId },
+            data: { reservation_id: dto.reservation_id },
+          });
+        }
+        return orderId;
+      }),
+      'Gagal menyimpan pesanan',
     );
-    return this.findOne(summary.id);
+    return this.findOne(id);
   }
 
   async findAll(filters: {
@@ -89,7 +106,6 @@ export class OrdersService {
           order_items: {
             select: {
               id: true,
-              item_type: true,
               description: true,
               quantity: true,
               line_total: true,
@@ -102,7 +118,7 @@ export class OrdersService {
         orderBy: { created_at: 'desc' },
         take: 100,
       }),
-      'Failed to fetch orders',
+      'Gagal memuat pesanan',
     );
   }
 
@@ -116,16 +132,15 @@ export class OrdersService {
           order_items: {
             include: {
               services: { select: { id: true, name: true } },
-              products: { select: { id: true, name: true, sku: true } },
               shoe_items: true,
             },
           },
           payments: true,
         },
       }),
-      'Failed to fetch order',
+      'Gagal memuat pesanan',
     );
-    if (!order) throw new NotFoundException('Order not found');
+    if (!order) throw new NotFoundException('Pesanan tidak ditemukan');
     return order;
   }
 
@@ -135,9 +150,9 @@ export class OrdersService {
         where: { order_number: orderNumber },
         select: { id: true },
       }),
-      'Failed to find order',
+      'Gagal mencari pesanan',
     );
-    if (!order) throw new NotFoundException('Order not found');
+    if (!order) throw new NotFoundException('Pesanan tidak ditemukan');
     return this.findOne(order.id);
   }
 
@@ -151,7 +166,7 @@ export class OrdersService {
         { value: dto.reference_code ?? null, cast: 'text' },
         { value: dto.notes ?? null, cast: 'text' },
       ]),
-      'Failed to add payment',
+      'Gagal menyimpan pembayaran',
     );
     return this.findOne(id);
   }
@@ -162,24 +177,86 @@ export class OrdersService {
     dto: UpdateShoeStatusDto,
   ) {
     const existing = await db(
-      this.db.shoe_items.findUnique({ where: { id: shoeId }, select: { id: true } }),
-      'Failed to update shoe status',
+      this.db.shoe_items.findUnique({
+        where: { id: shoeId },
+        select: {
+          assigned_to: true,
+          accepted_by: true,
+          finished_by: true,
+        },
+      }),
+      'Gagal menyimpan status sepatu',
     );
-    if (!existing) throw new NotFoundException('Shoe item not found');
+    if (!existing) throw new NotFoundException('Sepatu tidak ditemukan');
+
+    const now = new Date();
+    // Catat siapa yang mencuci: washer yang sudah menerima, yang ditugaskan,
+    // atau washer yang menekan tombolnya sendiri.
+    const worker =
+      existing.accepted_by ??
+      existing.assigned_to ??
+      (user.role === 'washer' ? user.id : null);
+    const finished = dto.status === 'ready' && !existing.finished_by && worker;
 
     return db(
       this.db.shoe_items.update({
         where: { id: shoeId },
         data: {
           status: dto.status as shoe_status,
-          status_updated_at: new Date(),
+          status_updated_at: now,
           status_updated_by: user.id,
+          ...(dto.status === 'washing' && !existing.accepted_by && worker
+            ? { accepted_by: worker, accepted_at: now }
+            : {}),
+          ...(finished ? { finished_by: worker, finished_at: now } : {}),
         },
         include: {
           order_items: { select: { order_id: true, description: true } },
         },
       }),
-      'Failed to update shoe status',
+      'Gagal menyimpan status sepatu',
+    );
+  }
+
+  /** Tugaskan sepatu ke washer, atau lepas penugasannya (null). */
+  async assignShoe(shoeId: string, washerId: string | null) {
+    const shoe = await db(
+      this.db.shoe_items.findUnique({
+        where: { id: shoeId },
+        select: { status: true },
+      }),
+      'Gagal memuat sepatu',
+    );
+    if (!shoe) throw new NotFoundException('Sepatu tidak ditemukan');
+    if (!['queued', 'washing', 'finishing'].includes(shoe.status)) {
+      throw new BadRequestException('Sepatu ini sudah selesai dicuci');
+    }
+    if (washerId) {
+      const washer = await db(
+        this.db.profiles.findUnique({
+          where: { id: washerId },
+          select: { role: true, is_active: true },
+        }),
+        'Gagal memuat washer',
+      );
+      if (washer?.role !== 'washer' || !washer.is_active) {
+        throw new BadRequestException('Washer tidak ditemukan atau nonaktif');
+      }
+    }
+    return db(
+      this.db.shoe_items.update({
+        where: { id: shoeId },
+        data: {
+          assigned_to: washerId,
+          assigned_at: washerId ? new Date() : null,
+        },
+        select: {
+          id: true,
+          tag_number: true,
+          assignee: { select: { id: true, full_name: true } },
+        },
+      }),
+      'Gagal menugaskan washer',
     );
   }
 
@@ -190,6 +267,7 @@ export class OrdersService {
           ? { status: status as shoe_status }
           : { status: { in: ACTIVE_SHOE_STATUSES } },
         include: {
+          assignee: { select: { id: true, full_name: true } },
           order_items: {
             select: {
               id: true,
@@ -207,35 +285,8 @@ export class OrdersService {
         },
         orderBy: { created_at: 'asc' },
       }),
-      'Failed to fetch queue',
+      'Gagal memuat antrean',
     );
-  }
-
-  async findByTag(tag: string) {
-    const shoe = await db(
-      this.db.shoe_items.findUnique({
-        where: { tag_number: tag },
-        include: {
-          order_items: {
-            include: {
-              orders: {
-                select: {
-                  id: true,
-                  order_number: true,
-                  payment_status: true,
-                  total_amount: true,
-                  paid_amount: true,
-                  customers: { select: { full_name: true, phone: true } },
-                },
-              },
-            },
-          },
-        },
-      }),
-      'Failed to find tag',
-    );
-    if (!shoe) throw new NotFoundException('Tag tidak ditemukan');
-    return shoe;
   }
 
   async pickup(id: string, user: AuthUser, dto: PickupOrderDto) {
@@ -247,7 +298,7 @@ export class OrdersService {
         { value: dto.payment_method ?? 'cash', cast: 'payment_method' },
         { value: dto.reference_code ?? null, cast: 'text' },
       ]),
-      'Failed to pickup order',
+      'Gagal memproses pengambilan pesanan',
     );
     return this.findOne(id);
   }
@@ -259,63 +310,8 @@ export class OrdersService {
         { value: user.id, cast: 'uuid' },
         { value: reason, cast: 'text' },
       ]),
-      'Failed to cancel order',
+      'Gagal membatalkan pesanan',
     );
     return this.findOne(id);
-  }
-
-  async trackPublic(query: { tag?: string; phone?: string }) {
-    if (query.tag?.trim()) {
-      const shoe = await this.findByTag(query.tag.trim());
-      return { type: 'tag' as const, shoe };
-    }
-
-    if (query.phone?.trim()) {
-      const phone = query.phone.trim();
-      const customer = await db(
-        this.db.customers.findUnique({
-          where: { phone },
-          select: { id: true, full_name: true, phone: true },
-        }),
-        'Failed to find customer',
-      );
-      if (!customer) throw new NotFoundException('Pelanggan tidak ditemukan');
-
-      const orders = await db(
-        this.db.orders.findMany({
-          where: { customer_id: customer.id },
-          select: {
-            id: true,
-            order_number: true,
-            payment_status: true,
-            total_amount: true,
-            paid_amount: true,
-            created_at: true,
-            order_items: {
-              select: {
-                id: true,
-                description: true,
-                shoe_items: {
-                  select: {
-                    id: true,
-                    tag_number: true,
-                    status: true,
-                    brand: true,
-                    color: true,
-                  },
-                },
-              },
-            },
-          },
-          orderBy: { created_at: 'desc' },
-          take: 20,
-        }),
-        'Failed to fetch customer orders',
-      );
-
-      return { type: 'phone' as const, customer, orders };
-    }
-
-    throw new BadRequestException('tag atau phone wajib diisi');
   }
 }

@@ -48,10 +48,10 @@ export function StickyReservasiCta({ customerAuthed }: StickyReservasiCtaProps) 
           Reservasi
         </button>
         <Link
-          href="/lacak"
+          href="/akun/riwayat"
           className="rounded-full px-4 py-3 text-sm font-medium text-washoe-c-navy transition hover:bg-washoe-c-sky"
         >
-          Lacak
+          Riwayat order
         </Link>
       </div>
     </div>

@@ -7,6 +7,8 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Public } from '../auth/public.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import {
@@ -35,6 +37,13 @@ export class ReservationsController {
   @Post()
   create(@Body() body: CreateReservationDto) {
     return this.reservationsService.create(body);
+  }
+
+  /** Reservasi dari akun pelanggan; nomor HP boleh beda dari nomor akun. */
+  @Post('mine')
+  @Roles('customer')
+  createMine(@CurrentUser() user: AuthUser, @Body() body: CreateReservationDto) {
+    return this.reservationsService.create(body, user.id);
   }
 
   /** Midtrans payment notification (set URL in Midtrans dashboard). */
@@ -67,6 +76,12 @@ export class ReservationsController {
   @Roles('owner', 'admin', 'kasir')
   findAll(@Query('status') status?: string) {
     return this.reservationsService.findAll(status);
+  }
+
+  @Get(':id')
+  @Roles('owner', 'admin', 'kasir')
+  findOne(@Param('id') id: string) {
+    return this.reservationsService.findOne(id);
   }
 
   @Patch(':id/status')

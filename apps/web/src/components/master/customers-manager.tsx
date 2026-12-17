@@ -1,8 +1,10 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { PICKUP_AREA_CHOICES } from "@/components/booking/pickup-areas-carousel";
 import { apiFetch } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Field,
@@ -10,17 +12,27 @@ import {
   buttonPrimaryClassName,
   inputClassName,
 } from "@/components/ui/form";
+import { MenuSelect } from "@/components/ui/menu-select";
 
 type Customer = {
   id: string;
   phone: string;
   full_name: string;
+  address: string | null;
+  area: string | null;
   notes: string | null;
 };
 
-const emptyForm = { phone: "", full_name: "", notes: "" };
+const emptyForm = {
+  phone: "",
+  full_name: "",
+  address: "",
+  area: "",
+  notes: "",
+};
 
 export function CustomersManager() {
+  const ask = useConfirm();
   const [rows, setRows] = useState<Customer[]>([]);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -54,6 +66,8 @@ export function CustomersManager() {
     setForm({
       phone: row.phone,
       full_name: row.full_name,
+      address: row.address ?? "",
+      area: row.area ?? "",
       notes: row.notes ?? "",
     });
   }
@@ -89,7 +103,13 @@ export function CustomersManager() {
   }
 
   async function onDelete(id: string) {
-    if (!confirm("Hapus pelanggan ini?")) return;
+    const ok = await ask({
+      title: "Hapus pelanggan ini?",
+      description: "Data pelanggan yang dihapus tidak bisa dikembalikan.",
+      confirmLabel: "Hapus pelanggan",
+      danger: true,
+    });
+    if (ok === null) return;
     setError(null);
     try {
       await apiFetch(`/customers/${id}`, { method: "DELETE" });
@@ -107,7 +127,7 @@ export function CustomersManager() {
         description="Daftarkan dan cari pelanggan berdasarkan nomor HP."
       />
 
-      <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
         <form
           onSubmit={onSubmit}
           className="space-y-4 rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm"
@@ -120,7 +140,9 @@ export function CustomersManager() {
               className={inputClassName}
               required
               value={form.phone}
-              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, phone: e.target.value }))
+              }
             />
           </Field>
           <Field label="Nama lengkap">
@@ -133,17 +155,40 @@ export function CustomersManager() {
               }
             />
           </Field>
+          <Field label="Alamat">
+            <textarea
+              className={inputClassName}
+              rows={2}
+              maxLength={240}
+              placeholder="Nama jalan, nomor rumah, patokan"
+              value={form.address}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, address: e.target.value }))
+              }
+            />
+          </Field>
+          <Field label="Area">
+            <MenuSelect
+              value={form.area}
+              onValueChange={(area) => setForm((f) => ({ ...f, area }))}
+              options={[
+                { value: "", label: "Belum diisi" },
+                ...PICKUP_AREA_CHOICES.map((a) => ({ value: a, label: a })),
+              ]}
+              aria-label="Area"
+            />
+          </Field>
           <Field label="Catatan">
             <textarea
               className={inputClassName}
               rows={3}
               value={form.notes}
-              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, notes: e.target.value }))
+              }
             />
           </Field>
-          {error ? (
-            <p className="text-sm text-red-600">{error}</p>
-          ) : null}
+          {error ? <p className="text-sm text-red-600">{error}</p> : null}
           <div className="flex gap-2">
             <button className={buttonPrimaryClassName} disabled={saving}>
               {saving ? "Menyimpan..." : editingId ? "Simpan" : "Tambah"}
@@ -182,6 +227,7 @@ export function CustomersManager() {
                 <tr className="border-b border-washoe-border-subtle bg-washoe-neutral-bg text-washoe-text-muted">
                   <th className="px-4 py-3 font-medium">Nama</th>
                   <th className="px-4 py-3 font-medium">HP</th>
+                  <th className="px-4 py-3 font-medium">Alamat</th>
                   <th className="px-4 py-3 font-medium">Catatan</th>
                   <th className="px-4 py-3 font-medium">Aksi</th>
                 </tr>
@@ -189,13 +235,19 @@ export function CustomersManager() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td className="px-4 py-6 text-washoe-text-muted" colSpan={4}>
+                    <td
+                      className="px-4 py-6 text-washoe-text-muted"
+                      colSpan={5}
+                    >
                       Memuat...
                     </td>
                   </tr>
                 ) : rows.length === 0 ? (
                   <tr>
-                    <td className="px-4 py-6 text-washoe-text-muted" colSpan={4}>
+                    <td
+                      className="px-4 py-6 text-washoe-text-muted"
+                      colSpan={5}
+                    >
                       Belum ada pelanggan.
                     </td>
                   </tr>
@@ -205,15 +257,27 @@ export function CustomersManager() {
                       key={row.id}
                       className="border-b border-washoe-border-subtle last:border-0"
                     >
-                      <td className="px-4 py-3 text-washoe-text">{row.full_name}</td>
+                      <td className="px-4 py-3 text-washoe-text">
+                        {row.full_name}
+                      </td>
                       <td className="px-4 py-3 text-washoe-text-secondary">
                         {row.phone}
+                      </td>
+                      <td className="px-4 py-3 text-washoe-text-secondary">
+                        {[row.address, row.area].filter(Boolean).join(", ") ||
+                          "Belum diisi"}
                       </td>
                       <td className="px-4 py-3 text-washoe-text-secondary">
                         {row.notes || "-"}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex gap-2">
+                        <div className="flex gap-3">
+                          <Link
+                            href={`/riwayat-order?id=${row.id}`}
+                            className="text-washoe-primary hover:underline"
+                          >
+                            Riwayat
+                          </Link>
                           <button
                             type="button"
                             className="text-washoe-primary hover:underline"
@@ -239,13 +303,5 @@ export function CustomersManager() {
         </div>
       </div>
     </div>
-  );
-}
-
-export function AddCustomerShortcut() {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <Plus className="size-4" /> Pelanggan
-    </span>
   );
 }

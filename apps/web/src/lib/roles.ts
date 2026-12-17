@@ -26,29 +26,32 @@ const roleAccess: Record<UserRole, string[] | "*"> = {
     "/dashboard",
     "/pelanggan",
     "/jasa",
-    "/produk",
-    "/kategori",
     "/laporan",
     "/pengguna",
     "/pengaturan",
     "/kata-sandi",
     "/reservasi",
+    "/booking",
+    "/pelacakan",
+    "/riwayat-order",
     "/pesanan",
     "/pesanan/detail",
+    "/washer",
+    "/pengeluaran",
   ],
   kasir: [
     "/dashboard",
     "/kasir",
     "/reservasi",
+    "/booking",
+    "/pelacakan",
+    "/riwayat-order",
     "/pesanan",
     "/pesanan/detail",
-    "/pengambilan",
     "/pembayaran",
     "/nota",
     "/pelanggan",
     "/jasa",
-    "/produk",
-    "/kategori",
     "/kata-sandi",
   ],
   washer: [
@@ -67,7 +70,7 @@ export function canAccess(role: UserRole, href: string): boolean {
   return allowed.includes(href);
 }
 
-/** POS shell paths — customers must not enter. */
+/** POS shell paths: customers must not enter. */
 export function isPosPath(pathname: string): boolean {
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
     return true;
@@ -75,17 +78,17 @@ export function isPosPath(pathname: string): boolean {
   const posPrefixes = [
     "/kasir",
     "/reservasi",
+    "/booking",
+    "/pelacakan",
+    "/riwayat-order",
+    "/washer",
+    "/pengeluaran",
     "/pesanan",
     "/antrean",
-    "/pengambilan",
     "/pembayaran",
     "/nota",
     "/pelanggan",
     "/jasa",
-    "/produk",
-    "/kategori",
-    "/pemasok",
-    "/inventori",
     "/laporan",
     "/pengguna",
     "/pengaturan",

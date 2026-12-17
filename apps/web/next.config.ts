@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
       }),
   // Allow Cloudflare quick tunnels to load Next.js assets in dev
   allowedDevOrigins: ["*.trycloudflare.com"],
+  // Halaman lacak sudah digabung ke riwayat order
+  async redirects() {
+    return [
+      { source: "/lacak", destination: "/akun/riwayat", permanent: false },
+    ];
+  },
   async rewrites() {
     // On Vercel, clients hit the API via NEXT_PUBLIC_API_URL (see public-url.ts).
     // Local proxy only for tunnel/dev: /backend → Nest.

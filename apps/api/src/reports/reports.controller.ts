@@ -1,11 +1,28 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles } from '../auth/roles.decorator.js';
+import { FinanceService } from './finance.service.js';
 import { ReportsService } from './reports.service.js';
+
+const STATUS_LABEL: Record<string, string> = {
+  unpaid: 'Belum lunas',
+  partial: 'Sebagian',
+  paid: 'Lunas',
+};
 
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reportsService: ReportsService) {}
+  constructor(
+    private readonly reportsService: ReportsService,
+    private readonly financeService: FinanceService,
+  ) {}
+
+  /** Omzet, pengeluaran, dan keuntungan. from/to: YYYY-MM-DD. */
+  @Get('finance')
+  @Roles('owner', 'admin')
+  finance(@Query('from') from?: string, @Query('to') to?: string) {
+    return this.financeService.finance(from, to);
+  }
 
   @Get('sales')
   @Roles('owner', 'admin')
@@ -19,12 +36,6 @@ export class ReportsController {
     return this.reportsService.bestsellers(from, to);
   }
 
-  @Get('stock')
-  @Roles('owner', 'admin')
-  stock() {
-    return this.reportsService.stock();
-  }
-
   @Get('sales/export')
   @Roles('owner', 'admin')
   async exportSales(
@@ -32,10 +43,10 @@ export class ReportsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    const report = await this.reportsService.sales(from, to);
-    const header = 'order_number,customer,total,paid,status,created_at';
+    const report = await this.reportsService.sales(from, to, null);
+    const header = 'No pesanan,Pelanggan,Total,Dibayar,Status,Waktu';
     const lines = report.rows.map((row) => {
-      const customer = (row.customers?.full_name ?? 'Walk-in').replace(
+      const customer = (row.customers?.full_name ?? 'Pelanggan umum').replace(
         /"/g,
         '""',
       );
@@ -44,8 +55,8 @@ export class ReportsController {
         `"${customer}"`,
         Number(row.total_amount),
         Number(row.paid_amount),
-        row.payment_status,
-        row.created_at.toISOString(),
+        STATUS_LABEL[row.payment_status] ?? row.payment_status,
+        row.created_at.toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }),
       ].join(',');
     });
     const csv = [header, ...lines].join('\n');

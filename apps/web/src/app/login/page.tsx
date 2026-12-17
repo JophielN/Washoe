@@ -23,7 +23,7 @@ export default function LoginPage() {
           </p>
           <h1 className="mt-5 text-3xl font-semibold text-washoe-text">Masuk</h1>
           <p className="mt-2 text-sm text-washoe-text-secondary">
-            Akses POS pegawai Washoe — bukan untuk pelanggan.
+            Akses POS pegawai Washoe, bukan untuk pelanggan.
           </p>
         </div>
 

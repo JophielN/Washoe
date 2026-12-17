@@ -1,6 +1,6 @@
 # Washoe POS
 
-Monorepo untuk sistem POS + WMS jasa cuci sepatu Washoe.
+Monorepo untuk sistem POS jasa cuci sepatu Washoe.
 
 | App | Stack | Path | Port |
 | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Monorepo untuk sistem POS + WMS jasa cuci sepatu Washoe.
    (klik kanan **Databases → Create → Database…**).
 
 3. Salin `apps/api/.env.example` → `apps/api/.env`, lalu isi:
-   - `DATABASE_URL` — ganti `PASSWORD_ANDA` dengan password user `postgres`
-   - `JWT_SECRET` — string acak minimal 32 karakter
+   - `DATABASE_URL`: ganti `PASSWORD_ANDA` dengan password user `postgres`
+   - `JWT_SECRET`: string acak minimal 32 karakter
 
 4. Salin `apps/web/.env.local.example` → `apps/web/.env.local`.
    Isi `JWT_SECRET` dengan nilai yang **sama** seperti di API.
@@ -34,20 +34,21 @@ Monorepo untuk sistem POS + WMS jasa cuci sepatu Washoe.
 5. Buat tabel + isi data awal:
 
    ```bash
-   npm run db:migrate        # membuat 14 tabel, fungsi transaksi, jasa & pengaturan toko
+   npm run db:migrate        # membuat 11 tabel, fungsi transaksi, jasa & pengaturan toko
    npm run seed:users        # akun owner / kasir / washer (kata sandi awal: lihat user.txt)
+   npm run seed:demo         # akun uji untuk demo (lihat "Akun uji" di bawah)
    npm run seed:customers    # opsional: 10 contoh pelanggan
    ```
 
 ## Menjalankan lokal
 
-Terminal 1 — API:
+Terminal 1, API:
 
 ```bash
 npm run dev:api
 ```
 
-Terminal 2 — Web:
+Terminal 2, Web:
 
 ```bash
 npm run dev:web
@@ -62,6 +63,20 @@ terpisah di `~/washoe-db` (port 5433), kalau server itu sudah dibuat dengan `ini
 
 Lihat/ubah isi database: pgAdmin, atau `npm run db:studio` (Prisma Studio).
 
+## Akun uji
+
+Buat dengan `npm run seed:demo`. Semua memakai kata sandi `washoe123`:
+
+| Email | Peran | Halaman masuk |
+| --- | --- | --- |
+| `owner@washoe.test` | Owner (semua menu) | http://localhost:3000/login |
+| `kasir@washoe.test` | Kasir | http://localhost:3000/login |
+| `washer@washoe.test` | Washer (antrean cuci) | http://localhost:3000/login |
+| `user@washoe.test` | User / pelanggan | http://localhost:3000/akun |
+
+> Hanya untuk development. `npm run seed:demo` menolak berjalan di database online, dan
+> menjalankannya lagi mengembalikan kata sandi akun uji ke nilai di atas.
+
 ## Mengubah struktur database
 
 Ubah `apps/api/prisma/schema.prisma`, lalu jalankan di folder `apps/api`:
@@ -71,7 +86,7 @@ npx prisma migrate dev --name nama_perubahan
 ```
 
 Constraint CHECK, trigger `updated_at`, dan fungsi transaksi (`create_pos_order`,
-`cancel_order`, `pickup_order`, stok, dll.) ditulis sebagai SQL di
+`cancel_order`, `pickup_order`, dll.) ditulis sebagai SQL di
 `apps/api/prisma/migrations/*/migration.sql`.
 
 ## Struktur

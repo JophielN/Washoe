@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { PasswordInput } from "@/components/ui/password-input";
 import { apiFetch } from "@/lib/api";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -22,11 +23,11 @@ export function ChangePasswordPage() {
     setError(null);
     setMessage(null);
     if (password.length < 8) {
-      setError("Password minimal 8 karakter");
+      setError("Kata sandi baru minimal 8 karakter");
       return;
     }
     if (password !== confirm) {
-      setError("Konfirmasi password tidak sama");
+      setError("Konfirmasi kata sandi tidak sama");
       return;
     }
     setSaving(true);
@@ -43,7 +44,9 @@ export function ChangePasswordPage() {
       setConfirm("");
       setMessage("Kata sandi berhasil diubah.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengubah kata sandi");
+      setError(
+        err instanceof Error ? err.message : "Gagal mengubah kata sandi",
+      );
     } finally {
       setSaving(false);
     }
@@ -60,9 +63,8 @@ export function ChangePasswordPage() {
         className="max-w-md space-y-4 rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm"
       >
         <Field label="Kata sandi lama">
-          <input
+          <PasswordInput
             className={inputClassName}
-            type="password"
             required
             autoComplete="current-password"
             value={current}
@@ -70,9 +72,8 @@ export function ChangePasswordPage() {
           />
         </Field>
         <Field label="Kata sandi baru">
-          <input
+          <PasswordInput
             className={inputClassName}
-            type="password"
             required
             autoComplete="new-password"
             value={password}
@@ -80,9 +81,8 @@ export function ChangePasswordPage() {
           />
         </Field>
         <Field label="Konfirmasi">
-          <input
+          <PasswordInput
             className={inputClassName}
-            type="password"
             required
             autoComplete="new-password"
             value={confirm}
@@ -90,7 +90,9 @@ export function ChangePasswordPage() {
           />
         </Field>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        {message ? <p className="text-sm text-washoe-success">{message}</p> : null}
+        {message ? (
+          <p className="text-sm text-washoe-success">{message}</p>
+        ) : null}
         <button className={buttonPrimaryClassName} disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan"}
         </button>

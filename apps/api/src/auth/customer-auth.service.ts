@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { db } from '../prisma/db-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
-import type { RegisterCustomerDto } from './customer-auth.dto.js';
+import type { RegisterCustomerDto, UpdateMyAddressDto } from './customer-auth.dto.js';
 
 @Injectable()
 export class CustomerAuthService {
@@ -27,10 +27,22 @@ export class CustomerAuthService {
 
     const exists = await db(
       this.db.profiles.findUnique({ where: { email }, select: { id: true } }),
-      'Failed to create account',
+      'Gagal menyimpan akun',
     );
     if (exists) {
       throw new BadRequestException('Email sudah terdaftar');
+    }
+    const phoneOwner = await db(
+      this.db.customers.findUnique({
+        where: { phone },
+        select: { user_id: true },
+      }),
+      'Gagal menyimpan akun',
+    );
+    if (phoneOwner?.user_id) {
+      throw new BadRequestException(
+        'Nomor HP sudah dipakai akun lain. Silakan masuk.',
+      );
     }
 
     const { profile, customerId } = await db(
@@ -46,9 +58,19 @@ export class CustomerAuthService {
         });
         const rows = await tx.$queryRaw<Array<{ id: string }>>`
           select public.link_customer_account(${profile.id}::uuid, ${fullName}, ${phone}) as id`;
-        return { profile, customerId: rows[0]?.id ?? null };
+        const customerId = rows[0]?.id ?? null;
+        if (customerId && dto.address?.trim()) {
+          await tx.customers.update({
+            where: { id: customerId },
+            data: {
+              address: dto.address.trim(),
+              area: dto.area?.trim() || null,
+            },
+          });
+        }
+        return { profile, customerId };
       }),
-      'Failed to create account',
+      'Gagal menyimpan akun',
     );
 
     const session = await this.auth.issueToken({
@@ -72,6 +94,20 @@ export class CustomerAuthService {
     };
   }
 
+  async updateAddress(userId: string, dto: UpdateMyAddressDto) {
+    return db(
+      this.db.customers.update({
+        where: { user_id: userId },
+        data: {
+          address: dto.address.trim() || null,
+          ...(dto.area !== undefined ? { area: dto.area.trim() || null } : {}),
+        },
+        select: { address: true, area: true },
+      }),
+      'Gagal menyimpan alamat',
+    );
+  }
+
   async me(userId: string) {
     const profile = await db(
       this.db.profiles.findUnique({
@@ -84,9 +120,9 @@ export class CustomerAuthService {
           is_active: true,
         },
       }),
-      'Profile tidak ditemukan',
+      'Akun tidak ditemukan',
     );
-    if (!profile) throw new BadRequestException('Profile tidak ditemukan');
+    if (!profile) throw new BadRequestException('Akun tidak ditemukan');
     if (profile.role !== 'customer') {
       throw new BadRequestException('Bukan akun pelanggan');
     }
@@ -94,7 +130,13 @@ export class CustomerAuthService {
     const customer = await db(
       this.db.customers.findUnique({
         where: { user_id: userId },
-        select: { id: true, phone: true, full_name: true },
+        select: {
+          id: true,
+          phone: true,
+          full_name: true,
+          address: true,
+          area: true,
+        },
       }),
       'Gagal memuat data pelanggan',
     );
@@ -116,7 +158,9 @@ export class CustomerAuthService {
               payment_amount: true,
               preferred_date: true,
               preferred_slot: true,
+              phone: true,
               area: true,
+              address: true,
               created_at: true,
             },
             orderBy: { created_at: 'desc' },
@@ -156,6 +200,8 @@ export class CustomerAuthService {
       role: profile.role,
       isActive: profile.is_active,
       phone: customer?.phone ?? null,
+      address: customer?.address ?? null,
+      area: customer?.area ?? null,
       customerId: customer?.id ?? null,
       reservations: reservations.map((r) => ({
         ...r,

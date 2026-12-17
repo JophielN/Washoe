@@ -4,284 +4,83 @@ import path from "node:path";
 const outPath = path.resolve("docs/ERD_Washoe_Actual.drawio");
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
-const tables = [
-  {
-    id: "profiles",
-    x: 40,
-    y: 60,
-    w: 270,
-    cols: [
-      ["PK", "id", "uuid → auth.users"],
-      ["", "email", "text UNIQUE"],
-      ["", "full_name", "text"],
-      ["", "role", "enum(owner|admin|kasir|washer)"],
-      ["", "is_active", "boolean"],
-      ["", "created_at", "timestamptz"],
-      ["", "updated_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "customers",
-    x: 40,
-    y: 360,
-    w: 250,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["", "phone", "text UNIQUE"],
-      ["", "full_name", "text"],
-      ["", "notes", "text"],
-      ["", "created_at", "timestamptz"],
-      ["", "updated_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "store_settings",
-    x: 40,
-    y: 620,
-    w: 270,
-    cols: [
-      ["PK", "id", "int (=1)"],
-      ["", "store_name", "text"],
-      ["", "address", "text"],
-      ["", "phone", "text"],
-      ["", "note_footer", "text"],
-      ["", "open_time", "text"],
-      ["", "close_time", "text"],
-      ["", "tracking_enabled", "boolean"],
-      ["FK", "updated_by", "uuid → profiles"],
-      ["", "updated_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "services",
-    x: 380,
-    y: 60,
-    w: 260,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["", "name", "text"],
-      ["", "description", "text"],
-      ["", "price", "numeric(12,2)"],
-      ["", "estimated_minutes", "integer"],
-      ["", "is_active", "boolean"],
-      ["", "created_at", "timestamptz"],
-      ["", "updated_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "product_categories",
-    x: 380,
-    y: 380,
-    w: 250,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["", "name", "text UNIQUE"],
-      ["", "description", "text"],
-      ["", "created_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "suppliers",
-    x: 380,
-    y: 560,
-    w: 250,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["", "name", "text"],
-      ["", "contact_name", "text"],
-      ["", "phone", "text"],
-      ["", "email", "text"],
-      ["", "address", "text"],
-      ["", "notes", "text"],
-      ["", "is_active", "boolean"],
-      ["", "created_at", "timestamptz"],
-      ["", "updated_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "products",
-    x: 710,
-    y: 60,
-    w: 290,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["FK", "category_id", "uuid → product_categories"],
-      ["", "sku", "text UNIQUE"],
-      ["", "barcode", "text UNIQUE"],
-      ["", "name", "text"],
-      ["", "description", "text"],
-      ["", "sell_price", "numeric(12,2)"],
-      ["", "cost_price", "numeric(12,2)"],
-      ["", "stock_qty", "integer"],
-      ["", "min_stock_qty", "integer"],
-      ["", "product_kind", "text(sellable|consumable)"],
-      ["", "is_active", "boolean"],
-      ["", "created_at", "timestamptz"],
-      ["", "updated_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "orders",
-    x: 1080,
-    y: 60,
-    w: 300,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["", "order_number", "text UNIQUE"],
-      ["FK", "customer_id", "uuid → customers"],
-      ["FK", "cashier_id", "uuid → profiles"],
-      ["", "subtotal", "numeric(12,2)"],
-      ["", "discount_amount", "numeric(12,2)"],
-      ["", "total_amount", "numeric(12,2)"],
-      ["", "paid_amount", "numeric(12,2)"],
-      ["", "payment_status", "enum(unpaid|partial|paid|cancelled)"],
-      ["", "notes", "text"],
-      ["", "cancelled_at", "timestamptz"],
-      ["", "cancel_reason", "text"],
-      ["", "created_at", "timestamptz"],
-      ["", "updated_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "order_items",
-    x: 1080,
-    y: 520,
-    w: 300,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["FK", "order_id", "uuid → orders"],
-      ["", "item_type", "enum(service|product)"],
-      ["FK", "service_id", "uuid → services"],
-      ["FK", "product_id", "uuid → products"],
-      ["", "description", "text"],
-      ["", "quantity", "integer"],
-      ["", "unit_price", "numeric(12,2)"],
-      ["", "line_total", "numeric(12,2)"],
-      ["", "created_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "shoe_items",
-    x: 1460,
-    y: 520,
-    w: 300,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["FK", "order_item_id", "uuid → order_items"],
-      ["", "tag_number", "text UNIQUE"],
-      ["", "brand", "text"],
-      ["", "color", "text"],
-      ["", "condition_notes", "text"],
-      ["", "photo_url", "text"],
-      [
-        "",
-        "status",
-        "enum(queued|washing|finishing|ready|picked_up|cancelled)",
-      ],
-      ["", "status_updated_at", "timestamptz"],
-      ["FK", "status_updated_by", "uuid → profiles"],
-      ["", "created_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "payments",
-    x: 1460,
-    y: 60,
-    w: 280,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["FK", "order_id", "uuid → orders"],
-      ["", "amount", "numeric(12,2)"],
-      ["", "method", "enum(cash|qris|transfer|debit)"],
-      ["", "reference_code", "text"],
-      ["FK", "received_by", "uuid → profiles"],
-      ["", "paid_at", "timestamptz"],
-      ["", "notes", "text"],
-      ["", "created_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "stock_movements",
-    x: 710,
-    y: 540,
-    w: 300,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["FK", "product_id", "uuid → products"],
-      ["", "movement_type", "enum(in|out|adjustment|sale|opname)"],
-      ["", "quantity", "integer"],
-      ["", "balance_after", "integer"],
-      ["", "unit_cost", "numeric(12,2)"],
-      ["FK", "supplier_id", "uuid → suppliers"],
-      ["FK", "order_id", "uuid → orders"],
-      ["", "notes", "text"],
-      ["FK", "created_by", "uuid → profiles"],
-      ["", "created_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "stock_opnames",
-    x: 1460,
-    y: 940,
-    w: 260,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["", "note", "text"],
-      ["", "status", "text(draft|posted)"],
-      ["FK", "created_by", "uuid → profiles"],
-      ["", "posted_at", "timestamptz"],
-      ["", "created_at", "timestamptz"],
-    ],
-  },
-  {
-    id: "stock_opname_lines",
-    x: 1080,
-    y: 940,
-    w: 290,
-    cols: [
-      ["PK", "id", "uuid"],
-      ["FK", "opname_id", "uuid → stock_opnames"],
-      ["FK", "product_id", "uuid → products"],
-      ["", "system_qty", "integer"],
-      ["", "physical_qty", "integer"],
-      ["", "difference", "integer"],
-      ["", "created_at", "timestamptz"],
-    ],
-  },
-];
+// Tabel, kolom, dan relasi dibaca dari schema.prisma supaya ERD selalu sama
+// dengan database. Yang diatur manual hanya letak kotaknya.
+const schema = fs.readFileSync("apps/api/prisma/schema.prisma", "utf8");
+const POSITION = {
+  profiles: [40, 60],
+  store_settings: [40, 340],
+  expenses: [40, 700],
+  customers: [440, 60],
+  services: [440, 380],
+  reservations: [840, 60],
+  status_logs: [840, 700],
+  orders: [1240, 60],
+  payments: [1640, 60],
+  order_items: [1240, 560],
+  shoe_items: [1640, 400],
+};
 
-const relations = [
-  ["profiles", "orders", "cashier_id", "ERone", "ERzeroToMany"],
-  ["customers", "orders", "customer_id", "ERzeroToOne", "ERzeroToMany"],
-  ["orders", "order_items", "order_id", "ERone", "ERoneToMany"],
-  ["orders", "payments", "order_id", "ERone", "ERzeroToMany"],
-  ["services", "order_items", "service_id", "ERzeroToOne", "ERzeroToMany"],
-  ["products", "order_items", "product_id", "ERzeroToOne", "ERzeroToMany"],
-  ["order_items", "shoe_items", "order_item_id", "ERone", "ERzeroToMany"],
-  ["profiles", "shoe_items", "status_updated_by", "ERzeroToOne", "ERzeroToMany"],
-  ["profiles", "payments", "received_by", "ERzeroToOne", "ERzeroToMany"],
-  [
-    "product_categories",
-    "products",
-    "category_id",
-    "ERzeroToOne",
-    "ERzeroToMany",
-  ],
-  ["products", "stock_movements", "product_id", "ERone", "ERzeroToMany"],
-  ["suppliers", "stock_movements", "supplier_id", "ERzeroToOne", "ERzeroToMany"],
-  ["orders", "stock_movements", "order_id", "ERzeroToOne", "ERzeroToMany"],
-  ["profiles", "stock_movements", "created_by", "ERzeroToOne", "ERzeroToMany"],
-  ["profiles", "stock_opnames", "created_by", "ERzeroToOne", "ERzeroToMany"],
-  [
-    "stock_opnames",
-    "stock_opname_lines",
-    "opname_id",
-    "ERone",
-    "ERoneToMany",
-  ],
-  ["products", "stock_opname_lines", "product_id", "ERone", "ERzeroToMany"],
-  ["profiles", "store_settings", "updated_by", "ERzeroToOne", "ERzeroToOne"],
-];
+const TYPE = {
+  String: "text",
+  Int: "integer",
+  Boolean: "boolean",
+  Decimal: "numeric(12,2)",
+};
+const enums = new Set([...schema.matchAll(/^enum (\w+)/gm)].map((m) => m[1]));
+const models = [...schema.matchAll(/^model (\w+) \{\n([\s\S]*?)^\}/gm)];
+const names = new Set(models.map((m) => m[1]));
+const tables = [];
+const relations = [];
+
+for (const [, id, body] of models) {
+  if (!POSITION[id])
+    throw new Error(`Letak tabel ${id} belum diatur di POSITION`);
+  const fields = body
+    .split("\n")
+    .map((line) => line.trim().match(/^(\w+)\s+(\w+)(\?|\[\])?\s*(.*)$/))
+    .filter(Boolean)
+    .map(([, name, type, mark, attrs]) => ({ name, type, mark, attrs }));
+  const targets = new Map();
+  for (const field of fields) {
+    const key = field.attrs.match(/fields: \[(\w+)\]/)?.[1];
+    if (key) targets.set(key, field.type);
+  }
+  const columns = fields.filter((field) => !names.has(field.type));
+  for (const column of columns) {
+    const target = targets.get(column.name);
+    if (!target) continue;
+    relations.push([
+      target,
+      id,
+      column.name,
+      column.mark === "?" ? "ERzeroToOne" : "ERone",
+      column.attrs.includes("@unique") ? "ERzeroToOne" : "ERzeroToMany",
+    ]);
+  }
+  const [x, y] = POSITION[id];
+  tables.push({
+    id,
+    x,
+    y,
+    w: 300,
+    cols: columns.map(({ name, type, attrs }) => {
+      const base = attrs.includes("@db.Uuid")
+        ? "uuid"
+        : attrs.includes("@db.Date")
+          ? "date"
+          : type === "DateTime"
+            ? "timestamptz"
+            : enums.has(type)
+              ? `enum ${type}`
+              : (TYPE[type] ?? type);
+      const target = targets.get(name);
+      const kind = attrs.includes("@id") ? "PK" : target ? "FK" : "";
+      const unique = attrs.includes("@unique") ? " UNIQUE" : "";
+      return [kind, name, base + (target ? ` → ${target}` : "") + unique];
+    }),
+  });
+}
 
 function esc(s) {
   return String(s)
@@ -315,13 +114,13 @@ for (const t of tables) {
   });
 }
 
-cells += `<mxCell id="title" value="Washoe POS / WMS — ERD Aktual (sesuai migration Supabase)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#F8FAFC;fontFamily=Helvetica;" vertex="1" parent="1">
+cells += `<mxCell id="title" value="Washoe POS, ERD aktual (dari schema.prisma)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#F8FAFC;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="40" y="10" width="900" height="30" as="geometry"/>
         </mxCell>
 `;
 
-cells += `<mxCell id="note" value="Catatan: password user ada di auth.users (Supabase), bukan di profiles. Tidak ada product_suppliers &amp; shoe_assignments." style="text;html=1;strokeColor=#334155;fillColor=#0F172A;align=left;verticalAlign=middle;fontSize=11;fontColor=#94A3B8;spacingLeft=10;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1220" width="760" height="36" as="geometry"/>
+cells += `<mxCell id="note" value="Akun login semua peran ada di profiles. Pelanggan terhubung lewat customers.user_id, washer lewat shoe_items.assigned_to." style="text;html=1;strokeColor=#334155;fillColor=#0F172A;align=left;verticalAlign=middle;fontSize=11;fontColor=#94A3B8;spacingLeft=10;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1080" width="760" height="36" as="geometry"/>
         </mxCell>
 `;
 

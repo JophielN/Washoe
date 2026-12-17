@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Min,
+  ValidateIf,
   ValidateNested,
   ArrayMinSize,
   IsArray,
@@ -27,16 +28,8 @@ export class ShoeInputDto {
 }
 
 export class OrderItemInputDto {
-  @IsIn(['service', 'product'])
-  item_type!: 'service' | 'product';
-
-  @IsOptional()
   @IsUUID()
-  service_id?: string;
-
-  @IsOptional()
-  @IsUUID()
-  product_id?: string;
+  service_id!: string;
 
   @IsOptional()
   @IsString()
@@ -62,6 +55,11 @@ export class CreateOrderDto {
   @IsOptional()
   @IsUUID()
   customer_id?: string;
+
+  /** Diisi kalau pesanan berasal dari reservasi pickup */
+  @IsOptional()
+  @IsUUID()
+  reservation_id?: string;
 
   @IsOptional()
   @IsString()
@@ -112,6 +110,13 @@ export class AddPaymentDto {
 export class UpdateShoeStatusDto {
   @IsIn(['queued', 'washing', 'finishing', 'ready', 'picked_up', 'cancelled'])
   status!: 'queued' | 'washing' | 'finishing' | 'ready' | 'picked_up' | 'cancelled';
+}
+
+export class AssignShoeDto {
+  /** null = lepas penugasan */
+  @ValidateIf((dto: AssignShoeDto) => dto.washer_id !== null)
+  @IsUUID()
+  washer_id!: string | null;
 }
 
 export class PickupOrderDto {

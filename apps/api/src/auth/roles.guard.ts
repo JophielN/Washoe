@@ -27,13 +27,13 @@ export class RolesGuard implements CanActivate {
     const user = request.user;
 
     if (!user) {
-      throw new ForbiddenException('Unauthenticated');
+      throw new ForbiddenException('Silakan masuk dulu.');
     }
 
     if (user.role === 'owner') return true;
 
     if (!roles.includes(user.role)) {
-      throw new ForbiddenException('Insufficient role');
+      throw new ForbiddenException('Anda tidak punya akses ke fitur ini.');
     }
 
     return true;

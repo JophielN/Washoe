@@ -17,16 +17,16 @@ export class ServicesService {
         where: activeOnly ? { is_active: true } : {},
         orderBy: { name: 'asc' },
       }),
-      'Failed to fetch services',
+      'Gagal memuat jasa',
     );
   }
 
   async findOne(id: string) {
     const service = await db(
       this.db.services.findUnique({ where: { id } }),
-      'Failed to fetch service',
+      'Gagal memuat jasa',
     );
-    if (!service) throw new NotFoundException('Service not found');
+    if (!service) throw new NotFoundException('Jasa tidak ditemukan');
     return service;
   }
 
@@ -41,7 +41,7 @@ export class ServicesService {
           is_active: payload.is_active ?? true,
         },
       }),
-      'Failed to create service',
+      'Gagal menyimpan jasa',
     );
   }
 
@@ -64,15 +64,35 @@ export class ServicesService {
             : {}),
         },
       }),
-      'Failed to update service',
+      'Gagal menyimpan jasa',
     );
   }
 
   async remove(id: string) {
     await this.findOne(id);
-    return db(
-      this.db.services.update({ where: { id }, data: { is_active: false } }),
-      'Failed to deactivate service',
+    // Jasa yang pernah dipakai hanya disembunyikan, supaya riwayat dan laporan
+    // tetap utuh. Yang belum pernah dipakai benar-benar dihapus.
+    const used = await db(
+      this.db.services.findFirst({
+        where: {
+          id,
+          OR: [{ order_items: { some: {} } }, { reservations: { some: {} } }],
+        },
+        select: { id: true },
+      }),
+      'Gagal menghapus jasa',
     );
+    if (used) {
+      await db(
+        this.db.services.update({ where: { id }, data: { is_active: false } }),
+        'Gagal menghapus jasa',
+      );
+    } else {
+      await db(
+        this.db.services.delete({ where: { id } }),
+        'Gagal menghapus jasa',
+      );
+    }
+    return { success: true };
   }
 }

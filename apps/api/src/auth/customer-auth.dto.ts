@@ -1,7 +1,9 @@
 import {
   IsEmail,
+  IsOptional,
   IsString,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 
@@ -18,8 +20,28 @@ export class RegisterCustomerDto {
   full_name!: string;
 
   @IsString()
-  @Matches(/^0[0-9]{9,14}$/, {
-    message: 'phone must be Indonesian mobile format (08…)',
-  })
+  @Matches(/^08[0-9]{8,13}$/)
   phone!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  address?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  area?: string;
+}
+
+/** Alamat utama yang dipakai isi otomatis di form reservasi. */
+export class UpdateMyAddressDto {
+  @IsString()
+  @MaxLength(240)
+  address!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  area?: string;
 }

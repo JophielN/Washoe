@@ -73,10 +73,10 @@ export function HeroSection({
               Pesan pickup
             </button>
             <a
-              href="/lacak"
+              href="/akun/riwayat"
               className="inline-flex min-h-12 items-center rounded-full border border-washoe-c-line bg-white px-6 text-[15px] font-medium text-washoe-c-navy transition hover:border-washoe-c-navy/40"
             >
-              Lacak sepatuku
+              Cek status order
             </a>
           </div>
         </motion.div>
@@ -138,7 +138,7 @@ export function HeroSection({
               Estimasi
             </span>
             <span className="text-[15px] font-medium text-washoe-c-ink">
-              {selected ? formatRupiah(Number(selected.price)) : "—"}
+              {selected ? formatRupiah(Number(selected.price)) : "Memuat"}
               <span className="font-normal text-washoe-c-muted">
                 {" "}
                 /pasang,{" "}

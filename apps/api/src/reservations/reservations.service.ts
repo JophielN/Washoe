@@ -15,7 +15,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateReservationDto } from './reservations.dto.js';
 
 /** Kolom `date` dikirim sebagai 'YYYY-MM-DD' seperti versi Supabase. */
-function serialize(row: reservations) {
+function serialize<T extends reservations>(row: T) {
   return {
     ...row,
     preferred_date: row.preferred_date
@@ -56,7 +56,7 @@ export class ReservationsService {
         },
         orderBy: { price: 'asc' },
       }),
-      'Failed to load services',
+      'Gagal memuat jasa',
     );
   }
 
@@ -84,7 +84,7 @@ export class ReservationsService {
         select: { code: true },
         orderBy: { code: 'desc' },
       }),
-      'Failed to generate code',
+      'Gagal membuat kode reservasi',
     );
     const n = last ? Number(last.code.slice(prefix.length)) + 1 : 1;
     return `${prefix}${String(n).padStart(4, '0')}`;
@@ -99,28 +99,58 @@ export class ReservationsService {
         create: {
           phone: normalized,
           full_name: name.trim(),
-          notes: 'Dari reservasi online',
+          notes: 'Dari reservasi pickup',
         },
         select: { id: true },
       }),
-      'Failed to create customer',
+      'Gagal menyimpan pelanggan',
     );
     return customer.id;
   }
 
-  async create(dto: CreateReservationDto) {
+  /**
+   * Reservasi dari akun selalu menempel ke akun itu, walaupun nomor HP yang
+   * dipakai berbeda. Alamat pertama disimpan sebagai alamat utama.
+   */
+  private async accountCustomer(userId: string, dto: CreateReservationDto) {
+    const customer = await db(
+      this.db.customers.findUnique({
+        where: { user_id: userId },
+        select: { id: true, address: true },
+      }),
+      'Gagal memuat pelanggan',
+    );
+    if (!customer) return this.ensureCustomer(dto.customer_name, dto.phone);
+    if (!customer.address && dto.address?.trim()) {
+      await db(
+        this.db.customers.update({
+          where: { id: customer.id },
+          data: {
+            address: dto.address.trim(),
+            area: dto.area?.trim() || null,
+          },
+        }),
+        'Gagal menyimpan alamat',
+      );
+    }
+    return customer.id;
+  }
+
+  async create(dto: CreateReservationDto, userId?: string) {
     const service = await db(
       this.db.services.findUnique({
         where: { id: dto.service_id },
         select: { id: true, name: true, price: true, is_active: true },
       }),
-      'Failed to load service',
+      'Gagal memuat jasa',
     );
     if (!service || !service.is_active) {
       throw new BadRequestException('Jasa tidak tersedia');
     }
 
-    const customerId = await this.ensureCustomer(dto.customer_name, dto.phone);
+    const customerId = userId
+      ? await this.accountCustomer(userId, dto)
+      : await this.ensureCustomer(dto.customer_name, dto.phone);
     const code = await this.nextCode();
     const shoeCount = dto.shoe_count;
     const paymentAmount = Math.round(Number(service.price) * shoeCount);
@@ -149,7 +179,7 @@ export class ReservationsService {
           midtrans_order_id: code,
         },
       }),
-      'Failed to create reservation',
+      'Gagal menyimpan reservasi',
     );
 
     let snap_token: string | null = null;
@@ -175,10 +205,11 @@ export class ReservationsService {
           data: { payment_status: 'pending' },
         });
       } catch (err) {
+        // Hanya pesan yang memang ditulis untuk pengguna
         payment_error =
-          err instanceof Error
+          err instanceof BadRequestException
             ? err.message
-            : 'Gagal membuat pembayaran Midtrans';
+            : 'Pembayaran online belum bisa dibuka. Coba lagi sebentar lagi.';
       }
     }
 
@@ -196,7 +227,7 @@ export class ReservationsService {
   async createPayment(id: string) {
     const row = await db(
       this.db.reservations.findUnique({ where: { id } }),
-      'Failed to load reservation',
+      'Gagal memuat reservasi',
     );
     if (!row) throw new NotFoundException('Reservasi tidak ditemukan');
     if (row.payment_status === 'paid') {
@@ -227,7 +258,7 @@ export class ReservationsService {
           payment_amount: amount,
         },
       }),
-      'Failed to update reservation payment',
+      'Gagal menyimpan pembayaran reservasi',
     );
 
     const pay = this.paymentConfig();
@@ -244,7 +275,7 @@ export class ReservationsService {
   async syncPaymentByCode(code: string) {
     const row = await db(
       this.db.reservations.findUnique({ where: { code } }),
-      'Failed to load reservation',
+      'Gagal memuat reservasi',
     );
     if (!row) throw new NotFoundException('Reservasi tidak ditemukan');
 
@@ -265,13 +296,13 @@ export class ReservationsService {
     // Cari berdasarkan midtrans_order_id; jika tidak ada, potong sufiks RSV-YYMM-####-xxx
     let reservation = await db(
       this.db.reservations.findFirst({ where: { midtrans_order_id: orderId } }),
-      'Failed to find reservation',
+      'Gagal mencari reservasi',
     );
     if (!reservation) {
       const baseCode = orderId.split('-').slice(0, 3).join('-');
       reservation = await db(
         this.db.reservations.findUnique({ where: { code: baseCode } }),
-        'Failed to find reservation',
+        'Gagal mencari reservasi',
       );
     }
     if (!reservation) {
@@ -305,7 +336,7 @@ export class ReservationsService {
 
     const updated = await db(
       this.db.reservations.update({ where: { id: reservationId }, data: patch }),
-      'Failed to update payment status',
+      'Gagal menyimpan status pembayaran',
     );
     return serialize(updated);
   }
@@ -314,24 +345,40 @@ export class ReservationsService {
     const rows = await db(
       this.db.reservations.findMany({
         where: status ? { status: status as reservation_status } : {},
+        include: { orders: { select: { id: true, order_number: true } } },
         orderBy: { created_at: 'desc' },
         take: 200,
       }),
-      'Failed to list reservations',
+      'Gagal memuat reservasi',
     );
     return rows.map(serialize);
+  }
+
+  async findOne(id: string) {
+    const row = await db(
+      this.db.reservations.findUnique({
+        where: { id },
+        include: {
+          orders: { select: { id: true, order_number: true } },
+          customers: { select: { id: true, full_name: true, phone: true } },
+        },
+      }),
+      'Gagal memuat reservasi',
+    );
+    if (!row) throw new NotFoundException('Reservasi tidak ditemukan');
+    return serialize(row);
   }
 
   async updateStatus(id: string, status: reservation_status) {
     const existing = await db(
       this.db.reservations.findUnique({ where: { id }, select: { id: true } }),
-      'Failed to update reservation',
+      'Gagal menyimpan reservasi',
     );
     if (!existing) throw new NotFoundException('Reservasi tidak ditemukan');
 
     const updated = await db(
       this.db.reservations.update({ where: { id }, data: { status } }),
-      'Failed to update reservation',
+      'Gagal menyimpan reservasi',
     );
     return serialize(updated);
   }

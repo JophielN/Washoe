@@ -9,7 +9,7 @@ const LINKS = [
   { href: "#paket", label: "Harga" },
   { href: "#cara-kerja", label: "Cara kerja" },
   { href: "#area", label: "Area jemput" },
-  { href: "/lacak", label: "Lacak sepatu" },
+  { href: "/akun/riwayat", label: "Riwayat order" },
 ] as const;
 
 function NavLink({

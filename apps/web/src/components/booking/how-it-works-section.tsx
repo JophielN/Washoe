@@ -9,7 +9,7 @@ const STEPS = [
   },
   {
     title: "Dicuci per pasang",
-    body: "Tiap pasang dapat nomor tag sendiri, jadi tidak tertukar. Statusnya bisa kamu cek di halaman Lacak.",
+    body: "Tiap pasang dapat nomor tag sendiri, jadi tidak tertukar. Statusnya bisa kamu cek di Riwayat order.",
   },
   {
     title: "Diantar balik",

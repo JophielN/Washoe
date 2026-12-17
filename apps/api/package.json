@@ -22,6 +22,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "seed:users": "node --env-file=.env scripts/seed-users.mjs",
     "seed:catalog": "node --env-file=.env scripts/seed-catalog.mjs",
+    "seed:demo": "node --env-file=.env scripts/seed-demo.mjs",
     "seed:customers": "node --env-file=.env scripts/seed-customers.mjs",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",

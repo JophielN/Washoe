@@ -10,15 +10,21 @@ import { HeroSection } from "@/components/booking/hero-section";
 import { HowItWorksSection } from "@/components/booking/how-it-works-section";
 import {
   PICKUP_AREAS,
+  PICKUP_AREA_CHOICES,
   isFreePickupArea,
 } from "@/components/booking/pickup-areas-carousel";
+import { SavedChoice } from "@/components/booking/saved-choice";
 import { PackagesSection } from "@/components/booking/packages-section";
 import { ResultsSection } from "@/components/booking/results-section";
 import { SiteFooter } from "@/components/booking/site-footer";
 import { SiteHeader } from "@/components/booking/site-header";
 import { StickyReservasiCta } from "@/components/booking/sticky-reservasi-cta";
 import { apiFetch, publicApiFetch } from "@/lib/api";
-import { formatRupiah } from "@/lib/format";
+import {
+  formatRupiah,
+  pickupSlotLabel,
+  reservationPaymentLabel,
+} from "@/lib/format";
 import { getToken } from "@/lib/auth";
 import { PRICELIST, isLocalServiceId } from "@/lib/pricelist";
 import {
@@ -67,20 +73,27 @@ declare global {
   }
 }
 
-const AREAS = [
-  "Tidar",
-  "Dieng",
-  "Sigura-Gura",
-  "Araya",
-  "Gadang",
-  "Lainnya (Malang Raya)",
-] as const;
+const SLOTS = Object.entries(pickupSlotLabel).map(([value, label]) => ({
+  value,
+  label,
+}));
 
-const SLOTS = [
-  { value: "pagi", label: "Pagi (09:00–12:00)" },
-  { value: "siang", label: "Siang (12:00–15:00)" },
-  { value: "sore", label: "Sore (15:00–18:00)" },
-] as const;
+type SavedAddress = { address: string; area: string | null };
+
+type CustomerMe = {
+  fullName?: string;
+  phone?: string | null;
+  address?: string | null;
+  area?: string | null;
+  role?: string;
+  reservations?: Array<{
+    phone: string;
+    address: string | null;
+    area: string | null;
+  }>;
+};
+
+const cleanPhone = (value: string) => value.replace(/[\s-]/g, "");
 
 const STEP_LABELS = ["Data", "Jadwal", "Bayar"] as const;
 
@@ -93,7 +106,7 @@ async function ensureSnap(jsUrl: string, clientKey: string) {
     if (existing) {
       existing.addEventListener("load", () => resolve());
       existing.addEventListener("error", () =>
-        reject(new Error("Gagal memuat Midtrans Snap")),
+        reject(new Error("Halaman pembayaran gagal dimuat. Coba lagi.")),
       );
       return;
     }
@@ -103,7 +116,7 @@ async function ensureSnap(jsUrl: string, clientKey: string) {
     script.dataset.washoeMidtrans = "1";
     script.setAttribute("data-client-key", clientKey);
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Gagal memuat Midtrans Snap"));
+    script.onerror = () => reject(new Error("Halaman pembayaran gagal dimuat. Coba lagi."));
     document.body.appendChild(script);
   });
 }
@@ -115,8 +128,11 @@ export function BookingPage() {
   const [serviceId, setServiceId] = useState(PRICELIST[0].id);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
-  const [area, setArea] = useState<string>(AREAS[0]);
+  const [area, setArea] = useState<string>(PICKUP_AREA_CHOICES[0]);
   const [address, setAddress] = useState("");
+  const [savedPhones, setSavedPhones] = useState<string[]>([]);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [makeMain, setMakeMain] = useState(false);
   const [preferredDate, setPreferredDate] = useState("");
   const [preferredSlot, setPreferredSlot] = useState("pagi");
   const [shoeCount, setShoeCount] = useState("1");
@@ -153,18 +169,35 @@ export function BookingPage() {
           setCustomerAuthed(false);
           return;
         }
-        const me = await apiFetch<{
-          fullName?: string;
-          phone?: string | null;
-          role?: string;
-        }>("/customer/me");
+        const me = await apiFetch<CustomerMe>("/customer/me");
         if (me.role !== "customer") {
           setCustomerAuthed(false);
           return;
         }
         setCustomerAuthed(true);
         if (me.fullName) setCustomerName(me.fullName);
-        if (me.phone) setPhone(me.phone);
+
+        // Data akun lebih dulu, lalu yang pernah dipakai di reservasi sebelumnya
+        const past = me.reservations ?? [];
+        const phones = [me.phone, ...past.map((p) => p.phone)].filter(
+          (p): p is string => Boolean(p),
+        );
+        setSavedPhones([...new Set(phones)].slice(0, 4));
+        if (phones[0]) setPhone(phones[0]);
+
+        const addresses = new Map<string, SavedAddress>();
+        for (const row of [me, ...past]) {
+          const value = row.address?.trim();
+          if (value && !addresses.has(value)) {
+            addresses.set(value, { address: value, area: row.area ?? null });
+          }
+        }
+        const list = [...addresses.values()].slice(0, 5);
+        setSavedAddresses(list);
+        if (list[0]) {
+          setAddress(list[0].address);
+          if (list[0].area) setArea(list[0].area);
+        }
       } catch {
         setCustomerAuthed(false);
       }
@@ -219,9 +252,13 @@ export function BookingPage() {
         setStepError("Lengkapi nama, HP, dan paket jasa.");
         return false;
       }
+      if (!/^08\d{8,13}$/.test(cleanPhone(phone))) {
+        setStepError("Nomor HP diawali 08 dan berisi 10 sampai 15 angka.");
+        return false;
+      }
       const n = Number(shoeCount);
       if (!n || n < 1 || n > 20) {
-        setStepError("Jumlah pasang harus 1–20.");
+        setStepError("Jumlah pasang harus 1 sampai 20.");
         return false;
       }
       return true;
@@ -231,10 +268,24 @@ export function BookingPage() {
         setStepError("Pilih area dan slot waktu.");
         return false;
       }
+      if (address.trim().length < 5) {
+        setStepError("Isi alamat jemput yang lengkap.");
+        return false;
+      }
       return true;
     }
     return true;
   }
+
+  function chooseAddress(next: string) {
+    setAddress(next);
+    const saved = savedAddresses.find((a) => a.address === next);
+    if (saved?.area) setArea(saved.area);
+  }
+
+  const isNewAddress =
+    address.trim().length > 0 &&
+    !savedAddresses.some((a) => a.address === address.trim());
 
   function goNext() {
     if (!validateStep(step)) return;
@@ -310,11 +361,11 @@ export function BookingPage() {
     setSaving(true);
     setError(null);
     try {
-      const row = await publicApiFetch<ReservationResult>("/reservations", {
+      const row = await apiFetch<ReservationResult>("/reservations/mine", {
         method: "POST",
         body: JSON.stringify({
           customer_name: customerName.trim(),
-          phone: phone.trim(),
+          phone: cleanPhone(phone),
           area,
           address: address.trim() || undefined,
           service_id: serviceId,
@@ -325,6 +376,13 @@ export function BookingPage() {
         }),
       });
       setDone(row);
+      if (makeMain && isNewAddress) {
+        // Reservasi sudah tercatat; gagal menyimpan alamat tidak perlu menahannya
+        await apiFetch("/customer/me/address", {
+          method: "PATCH",
+          body: JSON.stringify({ address: address.trim(), area }),
+        }).catch(() => {});
+      }
       if (row.payment_error) {
         setError(row.payment_error);
       }
@@ -366,7 +424,7 @@ export function BookingPage() {
           services={services}
           serviceId={serviceId}
           onServiceChange={setServiceId}
-          areas={AREAS}
+          areas={PICKUP_AREA_CHOICES}
           area={area}
           onAreaChange={setArea}
         />
@@ -392,7 +450,7 @@ export function BookingPage() {
             </h2>
             <p className="mt-3 max-w-xl text-sm text-washoe-text-secondary md:text-base">
               {customerAuthed
-                ? "Lengkapi data dalam 3 langkah, lalu bayar via Midtrans."
+                ? "Lengkapi data dalam 3 langkah, lalu bayar online."
                 : "Masuk atau daftar akun dulu untuk membuat reservasi pick-up."}
             </p>
 
@@ -464,16 +522,22 @@ export function BookingPage() {
                     <dd className="font-medium text-washoe-text">
                       {done.payment_amount
                         ? formatRupiah(Number(done.payment_amount))
-                        : "—"}
+                        : "Belum dipilih"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt>Status bayar</dt>
-                    <dd className="font-medium uppercase tracking-wide text-washoe-text">
-                      {done.payment_status}
+                    <dd className="font-medium text-washoe-text">
+                      {reservationPaymentLabel[done.payment_status] ??
+                        "Belum dibayar"}
                     </dd>
                   </div>
                 </dl>
+                {error ? (
+                  <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+                    {error}
+                  </p>
+                ) : null}
                 <div className="mt-5 flex flex-wrap gap-2">
                   {!paid ? (
                     <button
@@ -482,7 +546,7 @@ export function BookingPage() {
                       disabled={paying || !done.id}
                       onClick={() => void retryPay()}
                     >
-                      {paying ? "Membuka Midtrans..." : "Bayar sekarang"}
+                      {paying ? "Membuka pembayaran..." : "Bayar sekarang"}
                     </button>
                   ) : null}
                   <a
@@ -493,11 +557,8 @@ export function BookingPage() {
                   >
                     Chat WhatsApp
                   </a>
-                  <Link href="/lacak" className={buttonGhostClassName}>
-                    Lacak status
-                  </Link>
-                  <Link href="/akun" className={buttonGhostClassName}>
-                    Akun saya
+                  <Link href="/akun/riwayat" className={buttonGhostClassName}>
+                    Riwayat order
                   </Link>
                 </div>
               </motion.div>
@@ -544,12 +605,20 @@ export function BookingPage() {
                       />
                     </Field>
                     <Field label="WhatsApp / HP">
-                      <input
-                        className={`${inputClassName} washoe-glass-field`}
-                        required
+                      <SavedChoice
+                        options={savedPhones.map((p, i) => ({
+                          value: p,
+                          label: p,
+                          detail: i === 0 ? "Nomor akun" : "Pernah dipakai",
+                        }))}
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={setPhone}
+                        otherLabel="Pakai nomor lain"
+                        aria-label="WhatsApp / HP"
                         placeholder="08xxxxxxxxxx"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        maxLength={20}
                       />
                     </Field>
                     <Field label="Paket jasa" className="md:col-span-2">
@@ -581,11 +650,40 @@ export function BookingPage() {
 
                 {step === 2 ? (
                   <div className="grid gap-4 md:grid-cols-2">
+                    <Field label="Alamat jemput" className="md:col-span-2">
+                      <SavedChoice
+                        options={savedAddresses.map((a, i) => ({
+                          value: a.address,
+                          label: a.address,
+                          detail:
+                            a.area ??
+                            (i === 0 ? "Alamat utama" : "Pernah dipakai"),
+                        }))}
+                        value={address}
+                        onChange={chooseAddress}
+                        otherLabel="Jemput di tempat lain"
+                        aria-label="Alamat jemput"
+                        placeholder="Nama jalan, nomor rumah, patokan"
+                        autoComplete="street-address"
+                        maxLength={240}
+                      />
+                    </Field>
+                    {isNewAddress && savedAddresses.length > 0 ? (
+                      <label className="flex items-center gap-2 text-sm text-washoe-text-secondary md:col-span-2">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-washoe-primary"
+                          checked={makeMain}
+                          onChange={(e) => setMakeMain(e.target.checked)}
+                        />
+                        Jadikan alamat utama
+                      </label>
+                    ) : null}
                     <Field label="Area pick-up">
                       <MenuSelect
                         value={area}
                         onValueChange={(next) => setArea(next)}
-                        options={AREAS.map((a) => ({ value: a, label: a }))}
+                        options={PICKUP_AREA_CHOICES.map((a) => ({ value: a, label: a }))}
                         triggerClassName="washoe-glass-field"
                       />
                     </Field>
@@ -593,16 +691,8 @@ export function BookingPage() {
                       <MenuSelect
                         value={preferredSlot}
                         onValueChange={(next) => setPreferredSlot(next)}
-                        options={[...SLOTS]}
+                        options={SLOTS}
                         triggerClassName="washoe-glass-field"
-                      />
-                    </Field>
-                    <Field label="Alamat jemput" className="md:col-span-2">
-                      <input
-                        className={`${inputClassName} washoe-glass-field`}
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Nama jalan / patokan"
                       />
                     </Field>
                     <Field label="Tanggal jemput" className="md:col-span-2">
@@ -638,7 +728,7 @@ export function BookingPage() {
                       </li>
                       <li>
                         <span className="text-washoe-text-muted">Paket: </span>
-                        {selected?.name ?? "—"} × {shoeCount} pasang
+                        {selected?.name ?? "Paket belum dipilih"} × {shoeCount} pasang
                       </li>
                       <li>
                         <span className="text-washoe-text-muted">Jemput: </span>

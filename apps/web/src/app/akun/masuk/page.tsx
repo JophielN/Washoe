@@ -9,9 +9,7 @@ export default function CustomerLoginPage() {
       subtitle="Masuk untuk reservasi, lacak status, atau lihat riwayat akun."
     >
       <Suspense
-        fallback={
-          <p className="text-sm text-washoe-text-muted">Memuat...</p>
-        }
+        fallback={<p className="text-sm text-washoe-text-muted">Memuat...</p>}
       >
         <CustomerAuthForm mode="masuk" />
       </Suspense>

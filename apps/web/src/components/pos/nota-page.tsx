@@ -18,7 +18,9 @@ import {
 
 export function NotaPage() {
   const [orderNumber, setOrderNumber] = useState("");
-  const [order, setOrder] = useState<(PrintOrder & { id: string }) | null>(null);
+  const [order, setOrder] = useState<(PrintOrder & { id: string }) | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   async function search() {
@@ -57,7 +59,11 @@ export function NotaPage() {
               onChange={(e) => setOrderNumber(e.target.value)}
               placeholder="WS-2609-0001"
             />
-            <button type="button" className={buttonPrimaryClassName} onClick={() => void search()}>
+            <button
+              type="button"
+              className={buttonPrimaryClassName}
+              onClick={() => void search()}
+            >
               Cari
             </button>
           </div>

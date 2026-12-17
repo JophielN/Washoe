@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 export type MenuSelectOption<T extends string = string> = {
   value: T;
   label: string;
-  /** Keterangan tambahan (harga, stok, HP) di baris kedua */
+  /** Keterangan tambahan (harga, HP) di baris kedua */
   detail?: string;
 };
 

@@ -15,9 +15,9 @@ export class SettingsService {
   async get() {
     const settings = await db(
       this.db.store_settings.findUnique({ where: { id: 1 } }),
-      'Failed to load settings',
+      'Gagal memuat pengaturan',
     );
-    if (!settings) throw new NotFoundException('Settings not found');
+    if (!settings) throw new NotFoundException('Pengaturan toko tidak ditemukan');
     return settings;
   }
 
@@ -49,7 +49,7 @@ export class SettingsService {
         update: data,
         create: { id: 1, ...data },
       }),
-      'Failed to update settings',
+      'Gagal menyimpan pengaturan',
     );
   }
 }

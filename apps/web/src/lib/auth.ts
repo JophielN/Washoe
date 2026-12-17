@@ -44,29 +44,20 @@ export function clearToken() {
   document.cookie = `${AUTH_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
 }
 
-function messageFrom(body: string, fallback: string): string {
-  try {
-    const parsed = JSON.parse(body) as { message?: string | string[] };
-    if (Array.isArray(parsed.message)) return parsed.message.join(", ");
-    if (parsed.message) return parsed.message;
-  } catch {
-    // bukan JSON
-  }
-  return fallback;
-}
-
 /** Login staf atau pelanggan. Menyimpan token di cookie, lalu mengembalikan profil. */
-export async function signIn(email: string, password: string): Promise<LoginUser> {
-  const response = await fetch(`${getApiUrl()}/auth/login`, {
+export async function signIn(
+  email: string,
+  password: string,
+): Promise<LoginUser> {
+  // Impor di sini karena lib/api juga memakai modul ini
+  const { friendlyApiError, request } = await import("@/lib/api");
+  const response = await request(`${getApiUrl()}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim(), password }),
-    cache: "no-store",
   });
   if (!response.ok) {
-    throw new Error(
-      messageFrom(await response.text(), "Email atau kata sandi salah"),
-    );
+    throw new Error(friendlyApiError(await response.text(), response.status));
   }
   const data = (await response.json()) as LoginResponse;
   setToken(data.access_token, data.expires_in);

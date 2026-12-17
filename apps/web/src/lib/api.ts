@@ -16,34 +16,45 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** Extract Nest/JSON error into a short human message. */
+const OFFLINE_MESSAGE =
+  "Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.";
+
+/**
+ * Ambil pesan untuk pengguna dari balasan API. Balasan yang bukan JSON (halaman
+ * error proxy, teks teknis) tidak pernah ditampilkan apa adanya.
+ */
 export function friendlyApiError(raw: string, status?: number): string {
   const fallback =
     status === 404
       ? "Data tidak ditemukan"
-      : status === 401 || status === 403
-        ? "Tidak diizinkan"
-        : "Terjadi kesalahan. Coba lagi.";
-  if (!raw?.trim()) return fallback;
+      : status === 401
+        ? "Sesi Anda sudah berakhir. Silakan masuk lagi."
+        : status === 403
+          ? "Anda tidak punya akses ke fitur ini."
+          : status && status >= 500
+            ? "Server Washoe sedang bermasalah. Coba lagi sebentar lagi."
+            : "Terjadi kesalahan. Coba lagi.";
   try {
-    const parsed = JSON.parse(raw) as {
-      message?: string | string[];
-      error?: string;
-    };
-    if (Array.isArray(parsed.message)) {
-      return parsed.message.filter(Boolean).join(", ") || fallback;
+    const { message } = JSON.parse(raw) as { message?: string | string[] };
+    if (Array.isArray(message)) {
+      return message.filter(Boolean).join(". ") || fallback;
     }
-    if (typeof parsed.message === "string" && parsed.message.trim()) {
-      return parsed.message;
-    }
+    return message?.trim() || fallback;
   } catch {
-    // not JSON — if it looks like JSON dump still, fall back
-    if (raw.trim().startsWith("{")) return fallback;
+    return fallback;
   }
-  return raw.length > 180 ? fallback : raw;
 }
 
-/** Authenticated calls (staf & pelanggan) — memakai token dari cookie. */
+/** fetch() dengan pesan yang jelas kalau server tidak terjangkau. */
+export async function request(url: string, init?: RequestInit) {
+  try {
+    return await fetch(url, { ...init, cache: "no-store" });
+  } catch {
+    throw new Error(OFFLINE_MESSAGE);
+  }
+}
+
+/** Authenticated calls (staf & pelanggan): memakai token dari cookie. */
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
@@ -51,14 +62,13 @@ export async function apiFetch<T>(
   const token = getToken();
   const apiUrl = getApiUrl();
 
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await request(`${apiUrl}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
-    cache: "no-store",
   });
 
   return parseResponse<T>(response);
@@ -70,13 +80,12 @@ export async function publicApiFetch<T>(
   init?: RequestInit,
 ): Promise<T> {
   const apiUrl = getApiUrl();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await request(`${apiUrl}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
       ...init?.headers,
     },
-    cache: "no-store",
   });
 
   return parseResponse<T>(response);

@@ -9,10 +9,10 @@ const RESULTS = [
     post: "https://www.instagram.com/p/DWOz9AXEZ33/",
   },
   {
-    slug: "chunky",
-    shoe: "Chunky sneaker abu-abu",
-    note: "Panel menguning & midsole penuh noda",
-    post: "https://www.instagram.com/p/DVk7FPlkRA0/",
+    slug: "suede",
+    shoe: "Sneaker suede abu-abu",
+    note: "Suede kusam & midsole penuh noda",
+    post: "https://www.instagram.com/p/DT7HT7xkQ9Z/",
   },
   {
     slug: "polo",

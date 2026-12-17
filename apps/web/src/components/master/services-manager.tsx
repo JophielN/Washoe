@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Field,
@@ -25,15 +26,16 @@ const emptyForm = {
   description: "",
   price: "",
   estimated_minutes: "",
-  is_active: true,
 };
 
 export function ServicesManager() {
+  const ask = useConfirm();
   const [rows, setRows] = useState<Service[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showDeleted, setShowDeleted] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -60,7 +62,6 @@ export function ServicesManager() {
       estimated_minutes: row.estimated_minutes
         ? String(row.estimated_minutes)
         : "",
-      is_active: row.is_active,
     });
   }
 
@@ -80,7 +81,6 @@ export function ServicesManager() {
       estimated_minutes: form.estimated_minutes
         ? Number(form.estimated_minutes)
         : undefined,
-      is_active: form.is_active,
     };
     try {
       if (editingId) {
@@ -103,24 +103,47 @@ export function ServicesManager() {
     }
   }
 
-  async function onDeactivate(id: string) {
-    if (!confirm("Nonaktifkan jasa ini?")) return;
+  async function onDelete(id: string) {
+    const ok = await ask({
+      title: "Hapus jasa ini?",
+      description:
+        "Jasa tidak muncul lagi di kasir dan website. Pesanan lama tetap tersimpan.",
+      confirmLabel: "Hapus jasa",
+      danger: true,
+    });
+    if (ok === null) return;
     try {
       await apiFetch(`/services/${id}`, { method: "DELETE" });
       if (editingId === id) resetForm();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menonaktifkan");
+      setError(err instanceof Error ? err.message : "Gagal menghapus jasa");
     }
   }
+
+  async function onRestore(id: string) {
+    setError(null);
+    try {
+      await apiFetch(`/services/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: true }),
+      });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengaktifkan jasa");
+    }
+  }
+
+  const deletedCount = rows.filter((row) => !row.is_active).length;
+  const shown = showDeleted ? rows : rows.filter((row) => row.is_active);
 
   return (
     <div>
       <PageHeader
         title="Jasa cuci"
-        description="Paket Washoe: Standard 30K, Deep 35K, Express 50K (referensi IG @washoe.idn)."
+        description="Paket cuci yang tampil di kasir dan website."
       />
-      <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
         <form
           onSubmit={onSubmit}
           className="space-y-4 rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm"
@@ -143,7 +166,9 @@ export function ServicesManager() {
               type="number"
               min={0}
               value={form.price}
-              onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, price: e.target.value }))
+              }
             />
           </Field>
           <Field label="Estimasi (menit)">
@@ -167,16 +192,6 @@ export function ServicesManager() {
               }
             />
           </Field>
-          <label className="flex items-center gap-2 text-sm text-washoe-text-secondary">
-            <input
-              type="checkbox"
-              checked={form.is_active}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, is_active: e.target.checked }))
-              }
-            />
-            Aktif
-          </label>
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
           <div className="flex gap-2">
             <button className={buttonPrimaryClassName} disabled={saving}>
@@ -212,27 +227,29 @@ export function ServicesManager() {
                     Memuat...
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : shown.length === 0 ? (
                 <tr>
                   <td className="px-4 py-6 text-washoe-text-muted" colSpan={5}>
                     Belum ada jasa.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                shown.map((row) => (
                   <tr
                     key={row.id}
                     className="border-b border-washoe-border-subtle last:border-0"
                   >
                     <td className="px-4 py-3 text-washoe-text">{row.name}</td>
-                    <td className="px-4 py-3">{formatRupiah(Number(row.price))}</td>
+                    <td className="px-4 py-3">
+                      {formatRupiah(Number(row.price))}
+                    </td>
                     <td className="px-4 py-3 text-washoe-text-secondary">
                       {row.estimated_minutes
                         ? `${row.estimated_minutes} mnt`
                         : "-"}
                     </td>
                     <td className="px-4 py-3">
-                      {row.is_active ? "Aktif" : "Nonaktif"}
+                      {row.is_active ? "Aktif" : "Dihapus"}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
@@ -247,11 +264,19 @@ export function ServicesManager() {
                           <button
                             type="button"
                             className="text-red-600 hover:underline"
-                            onClick={() => void onDeactivate(row.id)}
+                            onClick={() => void onDelete(row.id)}
                           >
-                            Nonaktifkan
+                            Hapus
                           </button>
-                        ) : null}
+                        ) : (
+                          <button
+                            type="button"
+                            className="text-washoe-primary hover:underline"
+                            onClick={() => void onRestore(row.id)}
+                          >
+                            Aktifkan lagi
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -259,6 +284,17 @@ export function ServicesManager() {
               )}
             </tbody>
           </table>
+          {deletedCount ? (
+            <button
+              type="button"
+              className="px-4 py-3 text-sm text-washoe-primary hover:underline"
+              onClick={() => setShowDeleted((v) => !v)}
+            >
+              {showDeleted
+                ? "Sembunyikan yang sudah dihapus"
+                : `Tampilkan yang sudah dihapus (${deletedCount})`}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

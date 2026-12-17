@@ -15,7 +15,7 @@ if (!url || url.includes("PASSWORD_ANDA")) {
 const services = [
   {
     name: "Standard Clean",
-    description: "2–3 hari, Upper, Midsole, Outsole",
+    description: "2-3 hari, Upper, Midsole, Outsole",
     price: 30000,
     estimated_minutes: 60 * 24 * 3, // up to 3 days
     is_active: true,
@@ -38,7 +38,7 @@ const services = [
 
 const store = {
   id: 1,
-  store_name: "Washoe — Cuci Sepatu Malang",
+  store_name: "Washoe, Cuci Sepatu Malang",
   address: "Malang Raya, Free pick-up: Tidar, Dieng, Sigura-Gura, Araya, Gadang",
   phone: "+6289503312319",
   note_footer:

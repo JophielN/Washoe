@@ -18,7 +18,8 @@ export class ReportsService {
     return this.prisma.client;
   }
 
-  async sales(from?: string, to?: string) {
+  /** @param limit jumlah baris maksimal; null = semua (ekspor CSV) */
+  async sales(from?: string, to?: string, limit: number | null = 500) {
     const rows = await db(
       this.db.orders.findMany({
         where: {
@@ -35,9 +36,9 @@ export class ReportsService {
           customers: { select: { full_name: true, phone: true } },
         },
         orderBy: { created_at: 'desc' },
-        take: 500,
+        ...(limit ? { take: limit } : {}),
       }),
-      'Failed to load sales report',
+      'Gagal memuat laporan penjualan',
     );
 
     const total = rows.reduce((sum, r) => sum + Number(r.total_amount), 0);
@@ -54,28 +55,24 @@ export class ReportsService {
           },
         },
         select: {
-          item_type: true,
           description: true,
           quantity: true,
           line_total: true,
           service_id: true,
-          product_id: true,
         },
         take: 2000,
       }),
-      'Failed to load bestsellers',
+      'Gagal memuat data terlaris',
     );
 
     const map = new Map<
       string,
-      { key: string; item_type: string; name: string; qty: number; amount: number }
+      { name: string; qty: number; amount: number }
     >();
 
     for (const row of rows) {
-      const key = `${row.item_type}:${row.service_id ?? row.product_id ?? row.description}`;
+      const key = row.service_id ?? row.description;
       const current = map.get(key) ?? {
-        key,
-        item_type: row.item_type,
         name: row.description,
         qty: 0,
         amount: 0,
@@ -85,31 +82,6 @@ export class ReportsService {
       map.set(key, current);
     }
 
-    const ranked = [...map.values()].sort((a, b) => b.qty - a.qty);
-    return {
-      services: ranked.filter((r) => r.item_type === 'service').slice(0, 10),
-      products: ranked.filter((r) => r.item_type === 'product').slice(0, 10),
-    };
-  }
-
-  async stock() {
-    return db(
-      this.db.products.findMany({
-        where: { is_active: true },
-        select: {
-          id: true,
-          sku: true,
-          name: true,
-          stock_qty: true,
-          min_stock_qty: true,
-          sell_price: true,
-          product_kind: true,
-          is_active: true,
-          product_categories: { select: { name: true } },
-        },
-        orderBy: { name: 'asc' },
-      }),
-      'Failed to load stock report',
-    );
+    return [...map.values()].sort((a, b) => b.qty - a.qty).slice(0, 10);
   }
 }

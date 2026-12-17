@@ -1,7 +1,6 @@
 import { decodeJwt, jwtVerify } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE_NAME } from "@/lib/auth";
-import { FEATURES, isWmsPath } from "@/lib/features";
 import { isCustomerRole, isPosPath, isStaffRole } from "@/lib/roles";
 
 type Session = { userId: string; role: string | null };
@@ -46,11 +45,10 @@ function safeCustomerNext(raw: string | null): string {
   if (raw.startsWith("/login") || isPosPath(raw.split("?")[0] ?? raw)) {
     return "/akun";
   }
-  // Allow home, hash anchors, lacak, akun
+  // Allow home, hash anchors, akun
   if (
     raw === "/" ||
     raw.startsWith("/#") ||
-    raw.startsWith("/lacak") ||
     raw.startsWith("/akun") ||
     /^\/pesan([\/?#]|$)/.test(raw)
   ) {
@@ -63,7 +61,7 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
 
   const pathname = request.nextUrl.pathname;
-  // Browse marketing site freely; /lacak & /akun require login
+  // Browse marketing site freely; /akun requires login
   const isPublic =
     pathname === "/" ||
     pathname.startsWith("/login") ||
@@ -77,14 +75,6 @@ export async function middleware(request: NextRequest) {
   const session = await readSession(request);
   const user = session ? { id: session.userId } : null;
   const role = session?.role ?? null;
-
-  // WMS disabled — redirect inventori/pemasok to dashboard
-  if (user && isStaffRole(role) && !FEATURES.wms && isWmsPath(pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
 
   // Customer must not enter POS routes
   if (user && isCustomerRole(role) && isPosPath(pathname)) {
@@ -101,8 +91,7 @@ export async function middleware(request: NextRequest) {
     (pathname === "/akun" ||
       (pathname.startsWith("/akun/") &&
         !pathname.startsWith("/akun/masuk") &&
-        !pathname.startsWith("/akun/daftar")) ||
-      pathname.startsWith("/lacak"))
+        !pathname.startsWith("/akun/daftar")))
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
@@ -110,24 +99,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Lacak requires customer login
-  if (!user && pathname.startsWith("/lacak")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/akun/masuk";
-    url.search = "";
-    url.searchParams.set("next", "/lacak");
-    return NextResponse.redirect(url);
-  }
-
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
-    if (
-      pathname === "/akun" ||
-      pathname.startsWith("/akun/") ||
-      pathname.startsWith("/lacak")
-    ) {
+    if (pathname === "/akun" || pathname.startsWith("/akun/")) {
+      // Simpan ?no= dan ?tag= supaya setelah masuk kembali ke order yang sama
       url.pathname = "/akun/masuk";
-      url.searchParams.set("next", pathname);
+      url.search = "";
+      url.searchParams.set("next", pathname + request.nextUrl.search);
     } else {
       url.pathname = "/login";
       url.searchParams.set("next", pathname);

@@ -41,8 +41,8 @@ export function SiteFooter() {
             <a href="https://instagram.com/washoe.idn" target="_blank" rel="noreferrer" className="hover:text-washoe-c-navy">
               Instagram @washoe.idn
             </a>
-            <Link href="/lacak" className="hover:text-washoe-c-navy">
-              Lacak sepatu
+            <Link href="/akun/riwayat" className="hover:text-washoe-c-navy">
+              Riwayat order
             </Link>
             <Link href="/akun" className="hover:text-washoe-c-navy">
               Akun

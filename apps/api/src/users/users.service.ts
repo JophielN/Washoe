@@ -31,7 +31,7 @@ export class UsersService {
         select: PUBLIC_FIELDS,
         orderBy: { created_at: 'desc' },
       }),
-      'Failed to fetch users',
+      'Gagal memuat pengguna',
     );
   }
 
@@ -47,16 +47,16 @@ export class UsersService {
         },
         select: PUBLIC_FIELDS,
       }),
-      'Failed to create user',
+      'Gagal menyimpan pengguna',
     );
   }
 
   async update(id: string, payload: UpdateUserDto) {
     const existing = await db(
       this.db.profiles.findUnique({ where: { id }, select: { id: true } }),
-      'Failed to fetch user',
+      'Gagal memuat pengguna',
     );
-    if (!existing) throw new NotFoundException('User not found');
+    if (!existing) throw new NotFoundException('Pengguna tidak ditemukan');
 
     return db(
       this.db.profiles.update({
@@ -75,7 +75,7 @@ export class UsersService {
         },
         select: PUBLIC_FIELDS,
       }),
-      'Failed to update user',
+      'Gagal menyimpan pengguna',
     );
   }
 }
