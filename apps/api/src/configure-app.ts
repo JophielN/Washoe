@@ -1,6 +1,8 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { FriendlyErrorFilter } from './common/friendly-error.filter.js';
 import { SerializeInterceptor } from './common/serialize.interceptor.js';
+import { validationException } from './common/validation-messages.js';
 
 export function configureApp(app: INestApplication) {
   const config = app.get(ConfigService);
@@ -35,6 +37,7 @@ export function configureApp(app: INestApplication) {
   });
 
   app.setGlobalPrefix('api');
+  app.useGlobalFilters(new FriendlyErrorFilter());
   app.useGlobalInterceptors(new SerializeInterceptor());
   app.useGlobalPipes(
     new ValidationPipe({
@@ -42,6 +45,7 @@ export function configureApp(app: INestApplication) {
       transform: true,
       transformOptions: { enableImplicitConversion: true },
       forbidNonWhitelisted: true,
+      exceptionFactory: validationException,
     }),
   );
 }

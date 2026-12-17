@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { PasswordInput } from "@/components/ui/password-input";
 import { apiFetch } from "@/lib/api";
+import { roleLabel } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Field,
@@ -89,20 +91,25 @@ export function UsersManager() {
   }
 
   async function toggleActive(row: UserRow) {
-    await apiFetch(`/users/${row.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ is_active: !row.is_active }),
-    });
-    await load();
+    setError(null);
+    try {
+      await apiFetch(`/users/${row.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !row.is_active }),
+      });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengubah status");
+    }
   }
 
   return (
     <div>
       <PageHeader
         title="Pengguna"
-        description="Tambah pegawai, ubah role, dan atur status aktif."
+        description="Tambah pegawai, ubah peran, dan atur status aktif."
       />
-      <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
         <form onSubmit={onSubmit} className={`${cardClassName} space-y-4`}>
           <h2 className="font-semibold text-washoe-text">Tambah pengguna</h2>
           <Field label="Nama">
@@ -126,10 +133,9 @@ export function UsersManager() {
               }
             />
           </Field>
-          <Field label="Password">
-            <input
+          <Field label="Kata sandi">
+            <PasswordInput
               className={inputClassName}
-              type="password"
               required
               minLength={8}
               value={form.password}
@@ -138,13 +144,13 @@ export function UsersManager() {
               }
             />
           </Field>
-          <Field label="Role">
+          <Field label="Peran">
             <MenuSelect
               value={form.role}
               onValueChange={(next) => setForm((f) => ({ ...f, role: next }))}
               options={["owner", "admin", "kasir", "washer"].map((r) => ({
                 value: r,
-                label: r,
+                label: roleLabel[r],
               }))}
             />
           </Field>
@@ -160,7 +166,7 @@ export function UsersManager() {
               <tr className={tableHeadRowClassName}>
                 <th className="px-4 py-3 font-medium">Nama</th>
                 <th className="px-4 py-3 font-medium">Email</th>
-                <th className="px-4 py-3 font-medium">Role</th>
+                <th className="px-4 py-3 font-medium">Peran</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Aksi</th>
               </tr>
@@ -198,12 +204,12 @@ export function UsersManager() {
                           setEditForm((f) => ({ ...f, role: next }))
                         }
                         options={["owner", "admin", "kasir", "washer"].map(
-                          (r) => ({ value: r, label: r }),
+                          (r) => ({ value: r, label: roleLabel[r] }),
                         )}
-                        aria-label="Role"
+                        aria-label="Peran"
                       />
                     ) : (
-                      row.role
+                      (roleLabel[row.role] ?? row.role)
                     )}
                   </td>
                   <td className="px-4 py-3">

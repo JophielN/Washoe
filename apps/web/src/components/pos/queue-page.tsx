@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import {
+  WasherSelect,
+  type WasherOption,
+} from "@/components/pos/washer-select";
 import { apiFetch } from "@/lib/api";
-import { shoeStatusLabel } from "@/lib/format";
+import { shoeStatusLabel, WALK_IN } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -17,6 +22,7 @@ type QueueItem = {
   brand: string | null;
   color: string | null;
   status: string;
+  assignee?: WasherOption | null;
   order_items?: {
     description?: string;
     orders?: {
@@ -35,6 +41,11 @@ const nextStatus: Record<string, string> = {
 };
 
 export function QueuePage() {
+  const { user } = useAuth();
+  const isWasher = user?.role === "washer";
+  const canAssign = user?.role === "owner" || user?.role === "admin";
+  const [washers, setWashers] = useState<WasherOption[]>([]);
+  const [mineOnly, setMineOnly] = useState(false);
   const [rows, setRows] = useState<QueueItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +62,13 @@ export function QueuePage() {
     void load();
   }, []);
 
+  useEffect(() => {
+    if (!canAssign) return;
+    apiFetch<WasherOption[]>("/washers")
+      .then(setWashers)
+      .catch((err: Error) => setError(err.message));
+  }, [canAssign]);
+
   const byStatus = useMemo(() => {
     const map: Record<string, QueueItem[]> = {
       queued: [],
@@ -59,13 +77,14 @@ export function QueuePage() {
       ready: [],
     };
     for (const row of rows) {
+      if (mineOnly && row.assignee?.id !== user?.id) continue;
       if (map[row.status]) map[row.status].push(row);
       else if (row.status !== "picked_up" && row.status !== "cancelled") {
         map.queued.push(row);
       }
     }
     return map;
-  }, [rows]);
+  }, [rows, mineOnly, user?.id]);
 
   async function advance(id: string, status: string) {
     const next = nextStatus[status];
@@ -77,7 +96,7 @@ export function QueuePage() {
       });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal update status");
+      setError(err instanceof Error ? err.message : "Gagal mengubah status");
     }
   }
 
@@ -87,19 +106,36 @@ export function QueuePage() {
         title="Antrean cuci"
         description="Papan status pengerjaan sepatu (tag angka)."
         action={
-          <button
-            type="button"
-            className={buttonGhostClassName}
-            onClick={() => void load()}
-          >
-            Refresh
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {isWasher ? (
+              <button
+                type="button"
+                aria-pressed={mineOnly}
+                className={
+                  mineOnly ? buttonPrimaryClassName : buttonGhostClassName
+                }
+                onClick={() => setMineOnly((v) => !v)}
+              >
+                Tugas saya
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={buttonGhostClassName}
+              onClick={() => void load()}
+            >
+              Muat ulang
+            </button>
+          </div>
         }
       />
       {error ? <p className="mb-3 text-sm text-red-600">{error}</p> : null}
       <div className="grid gap-4 xl:grid-cols-4">
         {columns.map((status) => (
-          <section key={status} className={`${cardClassName} min-h-[320px] p-4`}>
+          <section
+            key={status}
+            className={`${cardClassName} min-h-[320px] p-4`}
+          >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-washoe-text">
                 {shoeStatusLabel[status] ?? status}
@@ -128,20 +164,41 @@ export function QueuePage() {
                     </div>
                     <p className="mt-1 text-xs text-washoe-text-secondary">
                       {row.order_items?.orders?.order_number},{" "}
-                      {row.order_items?.orders?.customers?.full_name ?? "Walk-in"}
+                      {row.order_items?.orders?.customers?.full_name ?? WALK_IN}
                     </p>
                     <p className="text-xs text-washoe-text-muted">
                       {row.order_items?.description}
                       {row.brand ? `, ${row.brand}` : ""}
                       {row.color ? `, ${row.color}` : ""}
                     </p>
+                    {canAssign && row.status !== "ready" ? (
+                      <div className="mt-3">
+                        <WasherSelect
+                          shoeId={row.id}
+                          tag={row.tag_number}
+                          value={row.assignee?.id ?? null}
+                          washers={washers}
+                          onSaved={load}
+                          onError={setError}
+                        />
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-washoe-text-secondary">
+                        Washer:{" "}
+                        {row.assignee
+                          ? row.assignee.id === user?.id
+                            ? "Saya"
+                            : row.assignee.full_name
+                          : "belum ditugaskan"}
+                      </p>
+                    )}
                     {nextStatus[row.status] ? (
                       <button
                         type="button"
                         className={`${buttonPrimaryClassName} mt-3 w-full`}
                         onClick={() => void advance(row.id, row.status)}
                       >
-                        Lanjut → {shoeStatusLabel[nextStatus[row.status]]}
+                        Lanjut ke {shoeStatusLabel[nextStatus[row.status]]}
                       </button>
                     ) : (
                       <p className="mt-3 text-sm text-washoe-success">

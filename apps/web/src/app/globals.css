@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Washoe.idn brand — navy console (light surfaces, navy accent) */
+  /* Washoe.idn brand: navy console (light surfaces, navy accent) */
   --washoe-bg: #f4f6f9;
   --washoe-sidebar: #ffffff;
   --washoe-surface: #ffffff;
@@ -25,7 +25,7 @@
   --washoe-chart-bar: #d8dee8;
   --washoe-chart-bar-active: #0b2545;
 
-  /* Marketing site only — hybrid hero / warm body (POS uses tokens above) */
+  /* Marketing site only: hybrid hero / warm body (POS uses tokens above) */
   --washoe-hero-from: #13365f;
   --washoe-hero-mid: #0b2545;
   --washoe-hero-to: #071a32;
@@ -34,7 +34,7 @@
   --washoe-warm-border: #e8e0d4;
   --washoe-warm-muted: #8a7f72;
 
-  /* Landing page (konsep C) — biru muda segar, navy dari logo */
+  /* Landing page (konsep C): biru muda segar, navy dari logo */
   --washoe-c-bg: #f3f6fc;
   --washoe-c-surface: #ffffff;
   --washoe-c-ink: #0e1b33;
@@ -119,7 +119,7 @@ body {
   background: transparent;
 }
 
-/* Apple-style glass — customer marketing panels only */
+/* Apple-style glass: customer marketing panels only */
 .washoe-glass-panel {
   background: linear-gradient(
     145deg,
@@ -167,7 +167,7 @@ body {
   }
 }
 
-/* Landing konsep C — kaca hanya untuk nav & bar booking, bukan di semua kartu */
+/* Landing konsep C: kaca hanya untuk nav & bar booking, bukan di semua kartu */
 .washoe-c-glass {
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(20px) saturate(150%);

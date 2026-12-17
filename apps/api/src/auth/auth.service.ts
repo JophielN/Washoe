@@ -129,9 +129,9 @@ export class AuthService {
       });
       userId = payload.sub;
     } catch {
-      throw new UnauthorizedException('Invalid or expired token');
+      throw new UnauthorizedException('Sesi Anda sudah berakhir. Silakan masuk lagi.');
     }
-    if (!userId) throw new UnauthorizedException('Invalid or expired token');
+    if (!userId) throw new UnauthorizedException('Sesi Anda sudah berakhir. Silakan masuk lagi.');
 
     const profile = await this.prisma.client.profiles.findUnique({
       where: { id: userId },
@@ -143,9 +143,9 @@ export class AuthService {
         is_active: true,
       },
     });
-    if (!profile) throw new UnauthorizedException('User profile not found');
+    if (!profile) throw new UnauthorizedException('Akun tidak ditemukan');
     if (!profile.is_active) {
-      throw new UnauthorizedException('User account is inactive');
+      throw new UnauthorizedException('Akun tidak aktif. Hubungi admin toko.');
     }
     return this.toAuthUser(profile);
   }
@@ -159,7 +159,7 @@ export class AuthService {
       where: { id: userId },
       select: { password_hash: true },
     });
-    if (!profile) throw new UnauthorizedException('User profile not found');
+    if (!profile) throw new UnauthorizedException('Akun tidak ditemukan');
 
     const ok = await bcrypt.compare(currentPassword, profile.password_hash);
     if (!ok) throw new BadRequestException('Kata sandi lama salah');

@@ -19,7 +19,7 @@ type PackagesSectionProps = {
   onSelect: (id: string) => void;
 };
 
-/** Deskripsi di database berformat "2–3 hari, Upper, Midsole, Outsole" (data lama memakai titik tengah). */
+/** Deskripsi di database berformat "2-3 hari, Upper, Midsole, Outsole" (data lama memakai titik tengah). */
 function splitDescription(description: string | null) {
   if (!description) return { duration: null, detail: "Cuci sepatu profesional" };
   const text = description.replace(/\s*\u00b7\s*/g, ", ");

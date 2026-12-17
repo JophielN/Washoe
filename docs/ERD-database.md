@@ -1,6 +1,6 @@
 # ERD Database Washoe POS (PostgreSQL + Prisma)
 
-Sumber: `apps/api/prisma/schema.prisma` dan `apps/api/prisma/migrations/`. Total **14 tabel** di schema `public`.
+Sumber: `apps/api/prisma/schema.prisma` dan `apps/api/prisma/migrations/`. Total **11 tabel** di schema `public`.
 Login disimpan di `profiles` (kolom `password_hash`); tidak ada lagi tabel `auth.users` Supabase.
 
 ```mermaid
@@ -10,8 +10,6 @@ erDiagram
     PROFILES ||--o{ ORDERS : "cashier_id"
     PROFILES ||--o{ PAYMENTS : "received_by"
     PROFILES ||--o{ SHOE_ITEMS : "status_updated_by"
-    PROFILES ||--o{ STOCK_MOVEMENTS : "created_by"
-    PROFILES ||--o{ STOCK_OPNAMES : "created_by"
     PROFILES |o--o| STORE_SETTINGS : "updated_by"
 
     CUSTOMERS ||--o{ ORDERS : "customer_id"
@@ -20,16 +18,15 @@ erDiagram
 
     ORDERS ||--|{ ORDER_ITEMS : "order_id"
     ORDERS ||--o{ PAYMENTS : "order_id"
-    ORDERS ||--o{ STOCK_MOVEMENTS : "order_id"
     SERVICES ||--o{ ORDER_ITEMS : "service_id"
-    PRODUCTS ||--o{ ORDER_ITEMS : "product_id"
     ORDER_ITEMS ||--o{ SHOE_ITEMS : "order_item_id"
+    RESERVATIONS |o--o| ORDERS : "reservation_id"
+    PROFILES ||--o{ SHOE_ITEMS : "assigned_to (washer)"
+    PROFILES ||--o{ EXPENSES : "created_by"
+    SHOE_ITEMS ||--o{ STATUS_LOGS : "shoe_item_id"
+    RESERVATIONS ||--o{ STATUS_LOGS : "reservation_id"
+    PROFILES ||--o{ STATUS_LOGS : "changed_by"
 
-    PRODUCT_CATEGORIES ||--o{ PRODUCTS : "category_id"
-    PRODUCTS ||--o{ STOCK_MOVEMENTS : "product_id"
-    SUPPLIERS ||--o{ STOCK_MOVEMENTS : "supplier_id"
-    STOCK_OPNAMES ||--|{ STOCK_OPNAME_LINES : "opname_id"
-    PRODUCTS ||--o{ STOCK_OPNAME_LINES : "product_id"
 
     PROFILES {
         uuid id PK
@@ -44,6 +41,8 @@ erDiagram
         text phone UK
         text full_name
         text notes
+        text address
+        text area
         uuid user_id FK,UK
     }
     SERVICES {
@@ -52,33 +51,6 @@ erDiagram
         text description
         numeric price
         int estimated_minutes
-        boolean is_active
-    }
-    PRODUCT_CATEGORIES {
-        uuid id PK
-        text name UK
-        text description
-    }
-    SUPPLIERS {
-        uuid id PK
-        text name
-        text contact_name
-        text phone
-        text email
-        text address
-        boolean is_active
-    }
-    PRODUCTS {
-        uuid id PK
-        uuid category_id FK
-        text sku UK
-        text barcode UK
-        text name
-        text product_kind "sellable|..."
-        numeric sell_price
-        numeric cost_price
-        int stock_qty
-        int min_stock_qty
         boolean is_active
     }
     ORDERS {
@@ -93,13 +65,12 @@ erDiagram
         payment_status payment_status "unpaid|partial|paid|cancelled"
         timestamptz cancelled_at
         text cancel_reason
+        uuid reservation_id FK,UK
     }
     ORDER_ITEMS {
         uuid id PK
         uuid order_id FK
-        order_item_type item_type "service|product"
         uuid service_id FK
-        uuid product_id FK
         text description
         int quantity
         numeric unit_price
@@ -115,6 +86,8 @@ erDiagram
         text photo_url
         shoe_status status "queued|washing|finishing|ready|picked_up|cancelled"
         uuid status_updated_by FK
+        uuid assigned_to FK
+        timestamptz assigned_at
     }
     PAYMENTS {
         uuid id PK
@@ -124,32 +97,6 @@ erDiagram
         text reference_code
         uuid received_by FK
         timestamptz paid_at
-    }
-    STOCK_MOVEMENTS {
-        uuid id PK
-        uuid product_id FK
-        stock_movement_type movement_type "in|out|adjustment|sale|opname"
-        int quantity
-        int balance_after
-        numeric unit_cost
-        uuid supplier_id FK
-        uuid order_id FK
-        uuid created_by FK
-    }
-    STOCK_OPNAMES {
-        uuid id PK
-        text note
-        text status "draft|posted"
-        uuid created_by FK
-        timestamptz posted_at
-    }
-    STOCK_OPNAME_LINES {
-        uuid id PK
-        uuid opname_id FK
-        uuid product_id FK
-        int system_qty
-        int physical_qty
-        int difference
     }
     RESERVATIONS {
         uuid id PK
@@ -172,6 +119,22 @@ erDiagram
         text midtrans_transaction_id
         timestamptz paid_at
     }
+    STATUS_LOGS {
+        uuid id PK
+        uuid shoe_item_id FK
+        uuid reservation_id FK
+        text status
+        uuid changed_by FK
+        timestamptz created_at
+    }
+    EXPENSES {
+        uuid id PK
+        date expense_date
+        text category
+        text description
+        numeric amount
+        uuid created_by FK
+    }
     STORE_SETTINGS {
         int id PK "selalu 1"
         text store_name
@@ -189,11 +152,9 @@ erDiagram
 
 | Fungsi | Kegunaan |
 |---|---|
-| `create_pos_order` | Buat pesanan kasir sekaligus (order, item, tag sepatu, potong stok, pembayaran awal) |
+| `create_pos_order` | Buat pesanan kasir sekaligus (order, item, tag sepatu, pembayaran awal) |
 | `add_order_payment` | Tambah pembayaran / pelunasan |
 | `pickup_order` | Pengambilan sepatu, opsional lunasi sisa |
-| `cancel_order` | Batalkan pesanan dan kembalikan stok |
-| `receive_stock` / `adjust_stock` / `consume_stock` | Barang masuk, penyesuaian, pemakaian bahan |
-| `post_stock_opname` | Posting hasil stock opname ke stok |
+| `cancel_order` | Batalkan pesanan dan semua sepatunya |
 | `next_order_number` / `next_shoe_tag` | Penomoran otomatis pesanan dan tag sepatu |
 | `link_customer_account` | Hubungkan akun login pelanggan ke data pelanggan (berdasarkan no. HP) |

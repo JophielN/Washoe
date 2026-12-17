@@ -8,11 +8,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
-import { Public } from '../auth/public.decorator.js';
 import { Roles } from '../auth/roles.decorator.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import {
   AddPaymentDto,
+  AssignShoeDto,
   CancelOrderDto,
   CreateOrderDto,
   PickupOrderDto,
@@ -93,15 +93,9 @@ export class OrdersController {
     return this.ordersService.updateShoeStatus(id, user, body);
   }
 
-  @Get('tags/:tag')
-  @Roles('owner', 'admin', 'kasir', 'washer')
-  findByTag(@Param('tag') tag: string) {
-    return this.ordersService.findByTag(tag);
-  }
-
-  @Public()
-  @Get('track')
-  track(@Query('tag') tag?: string, @Query('phone') phone?: string) {
-    return this.ordersService.trackPublic({ tag, phone });
+  @Patch('shoes/:id/assign')
+  @Roles('owner', 'admin')
+  assignShoe(@Param('id') id: string, @Body() body: AssignShoeDto) {
+    return this.ordersService.assignShoe(id, body.washer_id);
   }
 }

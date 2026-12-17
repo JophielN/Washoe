@@ -7,6 +7,7 @@ import {
   formatRupiah,
   paymentStatusLabel,
   shoeStatusLabel,
+  WALK_IN,
 } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -26,7 +27,6 @@ type OrderRow = {
   created_at: string;
   customers?: { full_name?: string } | null;
   order_items?: Array<{
-    item_type: string;
     quantity: number;
     shoe_items?: Array<{ status: string }>;
   }>;
@@ -44,17 +44,12 @@ function workLabel(order: OrderRow) {
     order.order_items?.flatMap((i) =>
       (i.shoe_items ?? []).map((s) => s.status),
     ) ?? [];
-  if (statuses.length === 0) {
-    const products = order.order_items?.filter(
-      (i) => i.item_type === "product",
-    ).length;
-    return products ? "Produk" : "-";
-  }
+  if (statuses.length === 0) return "-";
   if (statuses.every((s) => s === "picked_up")) return "Diambil";
   if (statuses.some((s) => s === "ready")) return "Siap diambil";
   if (statuses.some((s) => s === "finishing")) return "Finishing";
   if (statuses.some((s) => s === "washing")) return "Pencucian";
-  return "Antrian";
+  return "Antrean";
 }
 
 export function OrdersListPage() {
@@ -88,7 +83,7 @@ export function OrdersListPage() {
     <div>
       <PageHeader
         title="Pesanan"
-        description="Daftar transaksi jasa dan produk."
+        description="Daftar transaksi jasa cuci."
         action={
           <Link
             href="/kasir"
@@ -135,7 +130,7 @@ export function OrdersListPage() {
             <tr className={tableHeadRowClassName}>
               <th className="px-4 py-3 font-medium">No. transaksi</th>
               <th className="px-4 py-3 font-medium">Pelanggan</th>
-              <th className="px-4 py-3 font-medium">Item</th>
+              <th className="px-4 py-3 font-medium">Sepatu</th>
               <th className="px-4 py-3 font-medium">Total</th>
               <th className="px-4 py-3 font-medium">Pengerjaan</th>
               <th className="px-4 py-3 font-medium">Pembayaran</th>
@@ -156,13 +151,10 @@ export function OrdersListPage() {
               </tr>
             ) : (
               rows.map((row) => {
-                const itemCount = row.order_items?.length ?? 0;
-                const jasa =
-                  row.order_items?.filter((i) => i.item_type === "service")
-                    .length ?? 0;
-                const produk =
-                  row.order_items?.filter((i) => i.item_type === "product")
-                    .length ?? 0;
+                const pairs = (row.order_items ?? []).reduce(
+                  (sum, item) => sum + item.quantity,
+                  0,
+                );
                 return (
                   <tr
                     key={row.id}
@@ -177,10 +169,10 @@ export function OrdersListPage() {
                       </Link>
                     </td>
                     <td className="px-4 py-3">
-                      {row.customers?.full_name ?? "Walk-in"}
+                      {row.customers?.full_name ?? WALK_IN}
                     </td>
                     <td className="px-4 py-3 text-washoe-text-secondary">
-                      {itemCount ? `${jasa} jasa, ${produk} produk` : "-"}
+                      {pairs} pasang
                     </td>
                     <td className="px-4 py-3">
                       {formatRupiah(Number(row.total_amount))}
@@ -198,7 +190,7 @@ export function OrdersListPage() {
                           workLabel(row) === "Siap diambil" ||
                           workLabel(row) === "Diambil"
                             ? "success"
-                            : workLabel(row) === "Antrian"
+                            : workLabel(row) === "Antrean"
                               ? "neutral"
                               : "info"
                         }

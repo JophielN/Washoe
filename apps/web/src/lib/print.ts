@@ -1,3 +1,5 @@
+import { WALK_IN, paymentStatusLabel } from "@/lib/format";
+
 export type PrintOrder = {
   order_number: string;
   created_at?: string;
@@ -11,7 +13,6 @@ export type PrintOrder = {
     quantity: number;
     unit_price: number;
     line_total: number;
-    item_type: string;
     shoe_items?: Array<{
       tag_number: string;
       brand?: string | null;
@@ -32,7 +33,11 @@ function money(n: number) {
 
 export function buildNotaHtml(
   order: PrintOrder,
-  store?: { store_name?: string; phone?: string | null; note_footer?: string | null },
+  store?: {
+    store_name?: string;
+    phone?: string | null;
+    note_footer?: string | null;
+  },
 ) {
   const items = order.order_items ?? [];
   const rows = items
@@ -76,7 +81,7 @@ export function buildNotaHtml(
   <div class="muted">Nota transaksi${store?.phone ? `, ${store.phone}` : ""}</div>
   <p>
     <strong>${order.order_number}</strong><br/>
-    ${order.customers?.full_name ?? "Pelanggan walk-in"}
+    ${order.customers?.full_name ?? WALK_IN}
     ${order.customers?.phone ? `<br/>${order.customers.phone}` : ""}
   </p>
   <table>${rows}</table>
@@ -84,7 +89,7 @@ export function buildNotaHtml(
     <div>Diskon: ${money(Number(order.discount_amount || 0))}</div>
     <div><strong>Total: ${money(Number(order.total_amount))}</strong></div>
     <div>Dibayar: ${money(Number(order.paid_amount))}</div>
-    <div>Status: ${order.payment_status}</div>
+    <div>Status: ${paymentStatusLabel[order.payment_status] ?? order.payment_status}</div>
   </div>
   <p class="muted">${footer}</p>
   <script>window.onload = () => { window.print(); };</script>
@@ -94,7 +99,11 @@ export function buildNotaHtml(
 
 export async function printBrowserNota(order: PrintOrder) {
   let store:
-    | { store_name?: string; phone?: string | null; note_footer?: string | null }
+    | {
+        store_name?: string;
+        phone?: string | null;
+        note_footer?: string | null;
+      }
     | undefined;
   try {
     const { getApiUrl } = await import("@/lib/public-url");
@@ -116,7 +125,7 @@ export function buildThermalEscPos(order: PrintOrder): string {
   lines.push("WASHOE POS");
   lines.push("----------------");
   lines.push(order.order_number);
-  lines.push(order.customers?.full_name ?? "Walk-in");
+  lines.push(order.customers?.full_name ?? WALK_IN);
   if (order.customers?.phone) lines.push(order.customers.phone);
   lines.push("----------------");
   for (const item of order.order_items ?? []) {
@@ -129,7 +138,9 @@ export function buildThermalEscPos(order: PrintOrder): string {
   lines.push("----------------");
   lines.push(`TOTAL ${money(Number(order.total_amount))}`);
   lines.push(`BAYAR ${money(Number(order.paid_amount))}`);
-  lines.push(`STATUS ${order.payment_status}`);
+  lines.push(
+    `STATUS ${(paymentStatusLabel[order.payment_status] ?? order.payment_status).toUpperCase()}`,
+  );
   lines.push("Terima kasih");
   lines.push("\n\n\n");
   return lines.join("\n");

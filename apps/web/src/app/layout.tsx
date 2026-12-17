@@ -20,7 +20,7 @@ const outfit = Outfit({
   weight: ["400", "500", "600"],
 });
 
-/** Wordmark WASHOE — italic tebal seperti logo Instagram. */
+/** Wordmark WASHOE, italic tebal seperti logo Instagram. */
 const archivo = Archivo({
   variable: "--font-archivo",
   subsets: ["latin"],
@@ -29,9 +29,9 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "Washoe — Cuci Sepatu Malang",
+  title: "Washoe, Cuci Sepatu Malang",
   description:
-    "Cuci sepatu Malang (@washoe.idn) — Standard, Deep & Express Clean, FREE pick-up Tidar, Dieng, Sigura-Gura, Araya, Gadang",
+    "Cuci sepatu Malang (@washoe.idn): Standard, Deep & Express Clean, FREE pick-up Tidar, Dieng, Sigura-Gura, Araya, Gadang",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

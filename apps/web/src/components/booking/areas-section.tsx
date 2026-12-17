@@ -37,7 +37,7 @@ export function AreasSection({ onSelect, selectedArea }: AreasSectionProps) {
             Gratis ongkir khusus 5 daerah.
           </h2>
           <p className="mt-3 max-w-md text-[15px] leading-relaxed text-washoe-c-muted">
-            Pilih area di bawah — kami atur jadwal jemput setelah reservasi
+            Pilih area di bawah. Kami atur jadwal jemput setelah reservasi
             terbayar.
           </p>
           <p className="mt-5 text-[15px] font-medium text-washoe-c-navy">

@@ -2,7 +2,7 @@
   "name": "washoe",
   "version": "1.0.0",
   "private": true,
-  "description": "Washoe POS — sistem POS cuci sepatu Malang (@washoe.idn)",
+  "description": "Washoe POS, sistem POS cuci sepatu Malang (@washoe.idn)",
   "workspaces": [
     "apps/*"
   ],
@@ -21,6 +21,7 @@
     "db:reset": "npm run db:reset -w @washoe/api",
     "seed:users": "npm run seed:users -w @washoe/api",
     "seed:catalog": "npm run seed:catalog -w @washoe/api",
+    "seed:demo": "npm run seed:demo -w @washoe/api",
     "seed:customers": "npm run seed:customers -w @washoe/api",
     "db:migrate": "npm run db:migrate -w @washoe/api",
     "db:studio": "npm run db:studio -w @washoe/api",

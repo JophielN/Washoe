@@ -1,8 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useAuth } from "@/components/auth/auth-provider";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { apiFetch } from "@/lib/api";
-import { formatRupiah } from "@/lib/format";
+import {
+  formatDate,
+  formatRupiah,
+  pickupSlotLabel,
+  reservationPaymentLabel,
+  reservationStatusLabel,
+  whatsappUrl,
+} from "@/lib/format";
+import { canAccess } from "@/lib/roles";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   buttonDangerClassName,
@@ -28,17 +39,13 @@ type Reservation = {
   payment_status?: string;
   payment_amount?: number | null;
   created_at: string;
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  pending: "Menunggu",
-  confirmed: "Dikonfirmasi",
-  picked_up: "Sudah dijemput",
-  cancelled: "Dibatalkan",
-  completed: "Selesai",
+  orders?: { id: string; order_number: string } | null;
 };
 
 export function ReservationsManager() {
+  const { user } = useAuth();
+  const ask = useConfirm();
+  const canCashier = !!user && canAccess(user.role, "/kasir");
   const [rows, setRows] = useState<Reservation[]>([]);
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -70,15 +77,26 @@ export function ReservationsManager() {
       });
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal update status");
+      setError(err instanceof Error ? err.message : "Gagal mengubah status");
     }
+  }
+
+  async function cancelReservation(row: Reservation) {
+    const ok = await ask({
+      title: `Batalkan ${row.code}?`,
+      description: `Reservasi ${row.customer_name} akan ditutup dan pelanggan melihat statusnya dibatalkan.`,
+      confirmLabel: "Batalkan reservasi",
+      cancelLabel: "Kembali",
+      danger: true,
+    });
+    if (ok !== null) await setReservationStatus(row.id, "cancelled");
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reservasi online"
-        description="Booking dari website pelanggan. Konfirmasi lalu proses di kasir."
+        title="Reservasi pickup"
+        description="Permintaan jemput dari website. Konfirmasi, jemput sepatunya, lalu proses di kasir."
         action={
           <a
             href="/"
@@ -97,7 +115,7 @@ export function ReservationsManager() {
           onValueChange={(next) => setStatus(next)}
           options={[
             { value: "", label: "Semua status" },
-            ...Object.entries(STATUS_LABEL).map(([value, label]) => ({
+            ...Object.entries(reservationStatusLabel).map(([value, label]) => ({
               value,
               label,
             })),
@@ -150,7 +168,7 @@ export function ReservationsManager() {
                     {row.phone}
                   </p>
                   <p className="text-xs text-washoe-text-muted">
-                    {[row.area, row.address].filter(Boolean).join(", ") || "—"}
+                    {[row.area, row.address].filter(Boolean).join(", ") || "-"}
                   </p>
                 </td>
                 <td className="px-4 py-3">
@@ -166,8 +184,9 @@ export function ReservationsManager() {
                   ) : null}
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-medium capitalize">
-                    {row.payment_status ?? "unpaid"}
+                  <p className="font-medium">
+                    {reservationPaymentLabel[row.payment_status ?? "unpaid"] ??
+                      "Belum dibayar"}
                   </p>
                   <p className="text-xs text-washoe-text-secondary">
                     {formatRupiah(
@@ -180,13 +199,18 @@ export function ReservationsManager() {
                 </td>
                 <td className="px-4 py-3 text-washoe-text-secondary">
                   {row.preferred_date
-                    ? new Date(row.preferred_date).toLocaleDateString("id-ID")
+                    ? formatDate(row.preferred_date)
                     : "Fleksibel"}
                   <br />
-                  <span className="text-xs">{row.preferred_slot || "—"}</span>
+                  <span className="text-xs">
+                    {row.preferred_slot
+                      ? (pickupSlotLabel[row.preferred_slot] ??
+                        row.preferred_slot)
+                      : null}
+                  </span>
                 </td>
                 <td className="px-4 py-3">
-                  {STATUS_LABEL[row.status] ?? row.status}
+                  {reservationStatusLabel[row.status] ?? "Diproses"}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-2">
@@ -204,9 +228,7 @@ export function ReservationsManager() {
                         <button
                           type="button"
                           className={buttonDangerClassName}
-                          onClick={() =>
-                            void setReservationStatus(row.id, "cancelled")
-                          }
+                          onClick={() => void cancelReservation(row)}
                         >
                           Batalkan
                         </button>
@@ -223,24 +245,34 @@ export function ReservationsManager() {
                         Sudah dijemput
                       </button>
                     ) : null}
-                    {row.status === "picked_up" ? (
-                      <button
-                        type="button"
-                        className={buttonPrimaryClassName}
-                        onClick={() =>
-                          void setReservationStatus(row.id, "completed")
-                        }
+                    {row.orders ? (
+                      <Link
+                        href={`/pesanan/detail?id=${row.orders.id}`}
+                        className={buttonGhostClassName}
                       >
-                        Selesai
-                      </button>
+                        {row.orders.order_number}
+                      </Link>
+                    ) : row.status === "picked_up" ? (
+                      canCashier ? (
+                        <Link
+                          href={`/kasir?reservasi=${row.id}`}
+                          className={buttonPrimaryClassName}
+                        >
+                          Proses ke kasir
+                        </Link>
+                      ) : (
+                        <span className="self-center text-washoe-text-secondary">
+                          Menunggu kasir
+                        </span>
+                      )
                     ) : null}
                     <a
                       className={buttonGhostClassName}
-                      href={`https://wa.me/${row.phone.replace(/^0/, "62").replace(/\D/g, "")}`}
+                      href={whatsappUrl(row.phone)}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      WA
+                      WhatsApp
                     </a>
                   </div>
                 </td>

@@ -17,6 +17,9 @@ export type MidtransStatus = {
   signature_key?: string;
 };
 
+const PAYMENT_UNAVAILABLE =
+  'Pembayaran online sedang tidak tersedia. Reservasi tetap tercatat, hubungi kami lewat WhatsApp untuk pembayaran.';
+
 @Injectable()
 export class MidtransService {
   private readonly logger = new Logger(MidtransService.name);
@@ -65,7 +68,7 @@ export class MidtransService {
     finishUrl: string;
   }): Promise<SnapCreateResult> {
     if (!this.isConfigured()) {
-      throw new BadRequestException('Midtrans belum dikonfigurasi');
+      throw new BadRequestException(PAYMENT_UNAVAILABLE);
     }
 
     const amount = Math.round(Number(input.grossAmount));
@@ -130,16 +133,8 @@ export class MidtransService {
     };
     if (!res.ok) {
       this.logger.warn(`Snap create failed (${res.status}): ${JSON.stringify(json)}`);
-      if (res.status === 401) {
-        throw new BadRequestException(
-          'Midtrans Unauthorized — cek MIDTRANS_SERVER_KEY sandbox di apps/api/.env',
-        );
-      }
-      throw new BadRequestException(
-        json.error_messages?.join(', ') ||
-          (json as { error?: string }).error ||
-          'Gagal membuat transaksi Midtrans',
-      );
+      // 401 = MIDTRANS_SERVER_KEY di apps/api/.env salah
+      throw new BadRequestException(PAYMENT_UNAVAILABLE);
     }
     return { token: json.token, redirect_url: json.redirect_url };
   }
@@ -158,9 +153,8 @@ export class MidtransService {
       status_message?: string;
     };
     if (!res.ok) {
-      throw new BadRequestException(
-        json.status_message || 'Gagal cek status Midtrans',
-      );
+      this.logger.warn(`Status ${orderId} (${res.status}): ${json.status_message}`);
+      throw new BadRequestException('Status pembayaran belum bisa dicek');
     }
     return json;
   }

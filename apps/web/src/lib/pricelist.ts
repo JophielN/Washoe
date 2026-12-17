@@ -8,7 +8,7 @@ export const PRICELIST = [
   {
     id: `${LOCAL_PREFIX}standard`,
     name: "Standard Clean",
-    description: "2–3 hari, Upper, Midsole, Outsole",
+    description: "2-3 hari, Upper, Midsole, Outsole",
     price: 30000,
     estimated_minutes: 4320,
   },

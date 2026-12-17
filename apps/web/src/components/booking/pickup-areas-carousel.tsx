@@ -12,6 +12,12 @@ const PICKUP_AREAS = [
 ] as const;
 
 /** Gratis antar-jemput hanya berlaku di daerah pada PICKUP_AREAS. */
+/** Pilihan area di form reservasi dan data pelanggan. */
+export const PICKUP_AREA_CHOICES: readonly string[] = [
+  ...PICKUP_AREAS,
+  "Lainnya (Malang Raya)",
+];
+
 export function isFreePickupArea(area: string) {
   return (PICKUP_AREAS as readonly string[]).includes(area);
 }

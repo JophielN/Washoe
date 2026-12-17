@@ -34,7 +34,7 @@ export class AuthGuard implements CanActivate {
       : null;
 
     if (!token) {
-      throw new UnauthorizedException('Missing bearer token');
+      throw new UnauthorizedException('Silakan masuk dulu.');
     }
 
     request.user = await this.auth.verifyToken(token);

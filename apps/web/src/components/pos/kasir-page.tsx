@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Search, ShoppingCart, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
@@ -23,42 +23,42 @@ import { MenuSelect } from "@/components/ui/menu-select";
 
 type Customer = { id: string; full_name: string; phone: string };
 type Service = { id: string; name: string; price: number; is_active: boolean };
-type Product = {
-  id: string;
-  name: string;
-  sell_price: number;
-  stock_qty: number;
-  is_active: boolean;
-  product_kind?: string;
-};
 
 type CartShoe = { brand: string; color: string; condition_notes: string };
 
-type CartItem =
-  | {
-      key: string;
-      item_type: "service";
-      service_id: string;
-      name: string;
-      quantity: number;
-      unit_price: number;
-      shoes: CartShoe[];
-    }
-  | {
-      key: string;
-      item_type: "product";
-      product_id: string;
-      name: string;
-      quantity: number;
-      unit_price: number;
-      stock_qty: number;
-    };
+type CartItem = {
+  key: string;
+  service_id: string;
+  name: string;
+  unit_price: number;
+  shoes: CartShoe[];
+};
+
+type ReservationDetail = {
+  id: string;
+  code: string;
+  customer_name: string;
+  phone: string;
+  service_id: string | null;
+  service_name: string;
+  service_price: number;
+  shoe_count: number;
+  notes: string | null;
+  payment_status: string;
+  customers: Customer | null;
+  orders: { id: string; order_number: string } | null;
+};
+
+const emptyShoe: CartShoe = { brand: "", color: "", condition_notes: "" };
 
 export function KasirPage() {
   const router = useRouter();
+  const reservationId = useSearchParams().get("reservasi");
+  const [reservation, setReservation] = useState<ReservationDetail | null>(
+    null,
+  );
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
   const [catalogSearch, setCatalogSearch] = useState("");
@@ -79,21 +79,64 @@ export function KasirPage() {
   useEffect(() => {
     void (async () => {
       try {
-        const [svc, prod, cust] = await Promise.all([
+        const [svc, cust] = await Promise.all([
           apiFetch<Service[]>("/services?active=true"),
-          apiFetch<Product[]>("/products"),
           apiFetch<Customer[]>("/customers"),
         ]);
         setServices(svc.filter((s) => s.is_active));
-        setProducts(
-          prod.filter((p) => p.is_active && p.product_kind !== "consumable"),
-        );
         setCustomers(cust);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Gagal memuat data");
       }
     })();
   }, []);
+
+  // Dari tombol "Proses ke kasir": isi keranjang sesuai reservasinya
+  useEffect(() => {
+    if (!reservationId) return;
+    apiFetch<ReservationDetail>(`/reservations/${reservationId}`)
+      .then((row) => {
+        if (row.orders) {
+          setError(
+            `Reservasi ${row.code} sudah menjadi pesanan ${row.orders.order_number}.`,
+          );
+          return;
+        }
+        const serviceId = row.service_id;
+        const price = Number(row.service_price);
+        setReservation(row);
+        setNotes(row.notes ?? "");
+        if (row.customers) setCustomerId(row.customers.id);
+        if (serviceId) {
+          setCart([
+            {
+              key: `rsv-${row.id}`,
+              service_id: serviceId,
+              name: row.service_name,
+              unit_price: price,
+              shoes: Array.from({ length: row.shoe_count }, () => ({
+                ...emptyShoe,
+              })),
+            },
+          ]);
+        }
+        if (row.payment_status === "paid") {
+          setPayMethod("transfer");
+          setPayAmount(String(price * row.shoe_count));
+        } else {
+          setPayAmount("0");
+        }
+      })
+      .catch((err: Error) => setError(err.message));
+  }, [reservationId]);
+
+  // Pelanggan reservasi tetap ada di pilihan walau daftar sedang disaring
+  const customerOptions = useMemo(() => {
+    const linked = reservation?.customers;
+    return linked && !customers.some((c) => c.id === linked.id)
+      ? [linked, ...customers]
+      : customers;
+  }, [customers, reservation]);
 
   async function searchCustomers() {
     const q = customerSearch.trim();
@@ -110,14 +153,9 @@ export function KasirPage() {
     return services.filter((s) => s.name.toLowerCase().includes(q));
   }, [services, catalogSearch]);
 
-  const filteredProducts = useMemo(() => {
-    const q = catalogSearch.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter((p) => p.name.toLowerCase().includes(q));
-  }, [products, catalogSearch]);
-
   const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.unit_price * item.quantity, 0),
+    () =>
+      cart.reduce((sum, item) => sum + item.unit_price * item.shoes.length, 0),
     [cart],
   );
 
@@ -136,51 +174,35 @@ export function KasirPage() {
       ...prev,
       {
         key: `svc-${service.id}-${Date.now()}`,
-        item_type: "service",
         service_id: service.id,
         name: service.name,
-        quantity: 1,
         unit_price: Number(service.price),
-        shoes: [{ brand: "", color: "", condition_notes: "" }],
+        shoes: [{ ...emptyShoe }],
       },
     ]);
   }
 
-  function addProduct(product: Product) {
-    if (product.stock_qty <= 0) {
-      setError(`Stok ${product.name} habis`);
-      return;
-    }
-    setError(null);
-    setCart((prev) => {
-      const existing = prev.find(
-        (item) =>
-          item.item_type === "product" && item.product_id === product.id,
-      );
-      if (existing && existing.item_type === "product") {
-        if (existing.quantity >= product.stock_qty) {
-          setError("Melebihi stok tersedia");
-          return prev;
-        }
-        return prev.map((item) =>
-          item.key === existing.key
-            ? { ...item, quantity: item.quantity + 1 }
-            : item,
-        );
-      }
-      return [
-        ...prev,
-        {
-          key: `prd-${product.id}-${Date.now()}`,
-          item_type: "product",
-          product_id: product.id,
-          name: product.name,
-          quantity: 1,
-          unit_price: Number(product.sell_price),
-          stock_qty: product.stock_qty,
-        },
-      ];
-    });
+  function updateShoe(key: string, index: number, patch: Partial<CartShoe>) {
+    setCart((prev) =>
+      prev.map((item) =>
+        item.key === key
+          ? {
+              ...item,
+              shoes: item.shoes.map((shoe, i) =>
+                i === index ? { ...shoe, ...patch } : shoe,
+              ),
+            }
+          : item,
+      ),
+    );
+  }
+
+  function setShoes(key: string, change: (shoes: CartShoe[]) => CartShoe[]) {
+    setCart((prev) =>
+      prev.map((item) =>
+        item.key === key ? { ...item, shoes: change(item.shoes) } : item,
+      ),
+    );
   }
 
   async function onSubmit(event: FormEvent) {
@@ -198,28 +220,18 @@ export function KasirPage() {
         method: "POST",
         body: JSON.stringify({
           customer_id: customerId || undefined,
+          reservation_id: reservation?.id,
           notes: notes || undefined,
           discount_amount: discountValue,
           payment_amount: paymentAmount,
           payment_method: paymentAmount > 0 ? payMethod : undefined,
-          items: cart.map((item) =>
-            item.item_type === "service"
-              ? {
-                  item_type: "service",
-                  service_id: item.service_id,
-                  quantity: item.shoes.length || item.quantity,
-                  unit_price: item.unit_price,
-                  description: item.name,
-                  shoes: item.shoes,
-                }
-              : {
-                  item_type: "product",
-                  product_id: item.product_id,
-                  quantity: item.quantity,
-                  unit_price: item.unit_price,
-                  description: item.name,
-                },
-          ),
+          items: cart.map((item) => ({
+            service_id: item.service_id,
+            quantity: item.shoes.length,
+            unit_price: item.unit_price,
+            description: item.name,
+            shoes: item.shoes,
+          })),
         }),
       });
       setLastOrder(order);
@@ -227,6 +239,11 @@ export function KasirPage() {
       setDiscount("0");
       setPayAmount("");
       setNotes("");
+      if (reservation) {
+        setReservation(null);
+        setCustomerId("");
+        router.replace("/kasir");
+      }
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal membuat transaksi");
@@ -239,8 +256,21 @@ export function KasirPage() {
     <div className="space-y-6">
       <PageHeader
         title="Kasir"
-        description="Transaksi cepat: jasa, produk, DP, cetak nota & tag."
+        description="Transaksi jasa cuci, DP, serta cetak nota dan tag."
       />
+
+      {reservation ? (
+        <p className="rounded-xl border border-washoe-primary/30 bg-washoe-primary/10 px-4 py-3 text-sm text-washoe-text">
+          Dari reservasi {reservation.code}, {reservation.customer_name} (
+          {reservation.phone}).{" "}
+          {reservation.payment_status === "paid"
+            ? "Sudah dibayar online."
+            : "Belum dibayar."}{" "}
+          {reservation.customers
+            ? "Lengkapi merek dan warna sepatu, lalu simpan."
+            : "Pilih pelanggannya di bawah supaya masuk ke riwayat order."}
+        </p>
+      ) : null}
 
       <form
         onSubmit={onSubmit}
@@ -280,8 +310,8 @@ export function KasirPage() {
               value={customerId}
               onValueChange={(next) => setCustomerId(next)}
               options={[
-                { value: "", label: "Walk-in / tanpa pelanggan" },
-                ...customers.map((c) => ({
+                { value: "", label: "Pelanggan umum (tanpa data)" },
+                ...customerOptions.map((c) => ({
                   value: c.id,
                   label: c.full_name,
                   detail: c.phone,
@@ -294,22 +324,19 @@ export function KasirPage() {
 
           <section className="rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-semibold text-washoe-text">Katalog</h2>
+              <h2 className="font-semibold text-washoe-text">Jasa cuci</h2>
               <div className="relative w-full max-w-xs">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-washoe-text-muted" />
                 <input
                   className={`${inputClassName} pl-9`}
-                  placeholder="Cari jasa / produk"
+                  placeholder="Cari jasa"
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
                 />
               </div>
             </div>
 
-            <p className="mt-5 text-xs font-medium uppercase tracking-[0.14em] text-washoe-text-muted">
-              Jasa cuci
-            </p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {filteredServices.map((service) => (
                 <button
                   key={service.id}
@@ -329,37 +356,6 @@ export function KasirPage() {
                 </p>
               ) : null}
             </div>
-
-            <p className="mt-6 text-xs font-medium uppercase tracking-[0.14em] text-washoe-text-muted">
-              Produk
-            </p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {filteredProducts.map((product) => (
-                <button
-                  key={product.id}
-                  type="button"
-                  onClick={() => addProduct(product)}
-                  className="rounded-xl border border-washoe-border bg-washoe-bg/40 px-3 py-3 text-left transition hover:border-washoe-primary hover:bg-washoe-primary/10"
-                >
-                  <p className="text-sm text-washoe-text">{product.name}</p>
-                  <p className="mt-1 text-xs text-washoe-text-muted">
-                    {formatRupiah(Number(product.sell_price))}, stok{" "}
-                    <span
-                      className={
-                        product.stock_qty <= 0 ? "text-washoe-warning" : ""
-                      }
-                    >
-                      {product.stock_qty}
-                    </span>
-                  </p>
-                </button>
-              ))}
-              {filteredProducts.length === 0 ? (
-                <p className="text-sm text-washoe-text-muted sm:col-span-2">
-                  Tidak ada produk cocok.
-                </p>
-              ) : null}
-            </div>
           </section>
         </div>
 
@@ -376,7 +372,7 @@ export function KasirPage() {
                 <div className="rounded-xl border border-dashed border-washoe-border px-4 py-8 text-center">
                   <Sparkles className="mx-auto size-5 text-washoe-text-muted" />
                   <p className="mt-2 text-sm text-washoe-text-muted">
-                    Pilih jasa atau produk untuk mulai.
+                    Pilih jasa cuci untuk mulai.
                   </p>
                 </div>
               ) : (
@@ -391,10 +387,8 @@ export function KasirPage() {
                           {item.name}
                         </p>
                         <p className="text-xs text-washoe-text-muted">
-                          {formatRupiah(item.unit_price)}
-                          {item.item_type === "product"
-                            ? ` × ${item.quantity}`
-                            : `, ${item.shoes.length} pasang`}
+                          {formatRupiah(item.unit_price)}, {item.shoes.length}{" "}
+                          pasang
                         </p>
                       </div>
                       <button
@@ -410,148 +404,73 @@ export function KasirPage() {
                       </button>
                     </div>
 
-                    {item.item_type === "product" ? (
-                      <div className="mt-3 flex items-center gap-2">
-                        <button
-                          type="button"
-                          className={buttonGhostClassName}
-                          onClick={() =>
-                            setCart((prev) =>
-                              prev.map((row) =>
-                                row.key === item.key && row.quantity > 1
-                                  ? { ...row, quantity: row.quantity - 1 }
-                                  : row,
-                              ),
-                            )
-                          }
+                    <div className="mt-3 space-y-2">
+                      {item.shoes.map((shoe, idx) => (
+                        <div
+                          key={`${item.key}-shoe-${idx}`}
+                          className="grid gap-2 rounded-lg border border-washoe-border-subtle p-2 sm:grid-cols-3"
                         >
-                          -
-                        </button>
-                        <span className="min-w-6 text-center text-sm">
-                          {item.quantity}
-                        </span>
+                          <input
+                            className={inputClassName}
+                            placeholder="Merek"
+                            aria-label={`Merek sepatu ${idx + 1}`}
+                            value={shoe.brand}
+                            onChange={(e) =>
+                              updateShoe(item.key, idx, {
+                                brand: e.target.value,
+                              })
+                            }
+                          />
+                          <input
+                            className={inputClassName}
+                            placeholder="Warna"
+                            aria-label={`Warna sepatu ${idx + 1}`}
+                            value={shoe.color}
+                            onChange={(e) =>
+                              updateShoe(item.key, idx, {
+                                color: e.target.value,
+                              })
+                            }
+                          />
+                          <input
+                            className={inputClassName}
+                            placeholder="Kondisi"
+                            aria-label={`Kondisi sepatu ${idx + 1}`}
+                            value={shoe.condition_notes}
+                            onChange={(e) =>
+                              updateShoe(item.key, idx, {
+                                condition_notes: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                      ))}
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           className={buttonGhostClassName}
                           onClick={() =>
-                            setCart((prev) =>
-                              prev.map((row) =>
-                                row.key === item.key &&
-                                row.item_type === "product" &&
-                                row.quantity < row.stock_qty
-                                  ? { ...row, quantity: row.quantity + 1 }
-                                  : row,
-                              ),
-                            )
-                          }
-                        >
-                          +
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="mt-3 space-y-2">
-                        {item.shoes.map((shoe, idx) => (
-                          <div
-                            key={`${item.key}-shoe-${idx}`}
-                            className="grid gap-2 rounded-lg border border-washoe-border-subtle p-2 sm:grid-cols-3"
-                          >
-                            <input
-                              className={inputClassName}
-                              placeholder="Merek"
-                              value={shoe.brand}
-                              onChange={(e) =>
-                                setCart((prev) =>
-                                  prev.map((row) => {
-                                    if (
-                                      row.key !== item.key ||
-                                      row.item_type !== "service"
-                                    )
-                                      return row;
-                                    const shoes = [...row.shoes];
-                                    shoes[idx] = {
-                                      ...shoes[idx],
-                                      brand: e.target.value,
-                                    };
-                                    return { ...row, shoes };
-                                  }),
-                                )
-                              }
-                            />
-                            <input
-                              className={inputClassName}
-                              placeholder="Warna"
-                              value={shoe.color}
-                              onChange={(e) =>
-                                setCart((prev) =>
-                                  prev.map((row) => {
-                                    if (
-                                      row.key !== item.key ||
-                                      row.item_type !== "service"
-                                    )
-                                      return row;
-                                    const shoes = [...row.shoes];
-                                    shoes[idx] = {
-                                      ...shoes[idx],
-                                      color: e.target.value,
-                                    };
-                                    return { ...row, shoes };
-                                  }),
-                                )
-                              }
-                            />
-                            <input
-                              className={inputClassName}
-                              placeholder="Kondisi"
-                              value={shoe.condition_notes}
-                              onChange={(e) =>
-                                setCart((prev) =>
-                                  prev.map((row) => {
-                                    if (
-                                      row.key !== item.key ||
-                                      row.item_type !== "service"
-                                    )
-                                      return row;
-                                    const shoes = [...row.shoes];
-                                    shoes[idx] = {
-                                      ...shoes[idx],
-                                      condition_notes: e.target.value,
-                                    };
-                                    return { ...row, shoes };
-                                  }),
-                                )
-                              }
-                            />
-                          </div>
-                        ))}
-                        <button
-                          type="button"
-                          className={buttonGhostClassName}
-                          onClick={() =>
-                            setCart((prev) =>
-                              prev.map((row) =>
-                                row.key === item.key &&
-                                row.item_type === "service"
-                                  ? {
-                                      ...row,
-                                      shoes: [
-                                        ...row.shoes,
-                                        {
-                                          brand: "",
-                                          color: "",
-                                          condition_notes: "",
-                                        },
-                                      ],
-                                      quantity: row.shoes.length + 1,
-                                    }
-                                  : row,
-                              ),
-                            )
+                            setShoes(item.key, (shoes) => [
+                              ...shoes,
+                              { ...emptyShoe },
+                            ])
                           }
                         >
                           + Pasang sepatu
                         </button>
+                        {item.shoes.length > 1 ? (
+                          <button
+                            type="button"
+                            className={buttonGhostClassName}
+                            onClick={() =>
+                              setShoes(item.key, (shoes) => shoes.slice(0, -1))
+                            }
+                          >
+                            Kurangi
+                          </button>
+                        ) : null}
                       </div>
-                    )}
+                    </div>
                   </div>
                 ))
               )}
@@ -564,7 +483,7 @@ export function KasirPage() {
               <span>{formatRupiah(subtotal)}</span>
             </div>
 
-            <div className="grid grid-cols-[110px_1fr] gap-2">
+            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-2">
               <MenuSelect
                 value={discountMode}
                 onValueChange={(next) => setDiscountMode(next)}

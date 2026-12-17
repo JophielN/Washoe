@@ -30,7 +30,7 @@ export class DashboardService {
     weekStart.setDate(weekStart.getDate() - 6);
     weekStart.setHours(0, 0, 0, 0);
 
-    const [orders, readyCount, activeShoes, products, weekOrders, recentOrders] =
+    const [orders, readyCount, activeShoes, weekOrders, recentOrders] =
       await db(
         Promise.all([
           this.db.orders.findMany({
@@ -50,16 +50,6 @@ export class DashboardService {
             where: { status: { in: ACTIVE } },
             select: { status: true },
           }),
-          this.db.products.findMany({
-            where: { is_active: true },
-            select: {
-              id: true,
-              name: true,
-              stock_qty: true,
-              min_stock_qty: true,
-              is_active: true,
-            },
-          }),
           this.db.orders.findMany({
             where: {
               created_at: { gte: weekStart },
@@ -78,7 +68,6 @@ export class DashboardService {
               order_items: {
                 select: {
                   id: true,
-                  item_type: true,
                   quantity: true,
                   shoe_items: { select: { status: true } },
                 },
@@ -88,7 +77,7 @@ export class DashboardService {
             take: 8,
           }),
         ]),
-        'Failed to load dashboard',
+        'Gagal memuat dashboard',
       );
 
     const omzetHariIni = orders.reduce(
@@ -101,8 +90,6 @@ export class DashboardService {
       const key = shoe.status as keyof typeof progress;
       if (key in progress) progress[key] += 1;
     }
-
-    const lowStock = products.filter((p) => p.stock_qty <= p.min_stock_qty);
 
     const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     const weeklyMap = new Map<string, number>();
@@ -133,10 +120,8 @@ export class DashboardService {
       pesananBerjalan,
       sepatuDiproses: activeShoes.length,
       siapDiambil: readyCount,
-      stokMenipis: lowStock.length,
-      lowStockProducts: lowStock.slice(0, 5),
       workProgress: [
-        { label: 'Antrian', count: progress.queued, tone: 'neutral' },
+        { label: 'Antrean', count: progress.queued, tone: 'neutral' },
         { label: 'Pencucian', count: progress.washing, tone: 'info' },
         { label: 'Finishing', count: progress.finishing, tone: 'primary' },
         { label: 'Siap diambil', count: progress.ready, tone: 'success' },

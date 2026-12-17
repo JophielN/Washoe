@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
+import { roleLabel } from "@/lib/format";
 import { findNavLabel } from "@/lib/navigation";
 
 function formatHeaderDate(date = new Date()) {
@@ -47,8 +48,8 @@ export function Topbar() {
           </div>
           <div className="leading-tight">
             <p className="text-sm font-medium text-washoe-text">{displayName}</p>
-            <p className="text-xs capitalize text-washoe-text-muted">
-              {user?.role ?? "-"}
+            <p className="text-xs text-washoe-text-muted">
+              {user ? roleLabel[user.role] : "-"}
             </p>
           </div>
           <button

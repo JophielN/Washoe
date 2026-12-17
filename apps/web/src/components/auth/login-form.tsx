@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { PasswordInput } from "@/components/ui/password-input";
 import { signIn } from "@/lib/auth";
 import { isCustomerRole } from "@/lib/roles";
 
@@ -11,7 +12,6 @@ export function LoginForm() {
   const next =
     rawNext === "/" ||
     /^\/pesan([\/?#]|$)/.test(rawNext) ||
-    rawNext.startsWith("/lacak") ||
     rawNext.startsWith("/login") ||
     rawNext.startsWith("/akun")
       ? "/dashboard"
@@ -59,8 +59,7 @@ export function LoginForm() {
         <label className="mb-2 block text-sm text-washoe-text-secondary">
           Kata sandi
         </label>
-        <input
-          type="password"
+        <PasswordInput
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}

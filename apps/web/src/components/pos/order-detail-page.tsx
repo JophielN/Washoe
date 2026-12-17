@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/components/auth/auth-provider";
 import { apiFetch } from "@/lib/api";
 import {
   formatRupiah,
   paymentMethodLabel,
   paymentStatusLabel,
   shoeStatusLabel,
+  WALK_IN,
 } from "@/lib/format";
 import {
   downloadThermalNota,
@@ -16,6 +18,7 @@ import {
   printTags,
   type PrintOrder,
 } from "@/lib/print";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -46,6 +49,8 @@ type OrderRow = {
 };
 
 export function OrderDetailPage() {
+  const ask = useConfirm();
+  const { user } = useAuth();
   const params = useSearchParams();
   const router = useRouter();
   const id = params.get("id");
@@ -132,17 +137,48 @@ export function OrderDetailPage() {
 
   async function cancelOrder() {
     if (!id) return;
-    const reason = prompt("Alasan pembatalan?");
-    if (!reason?.trim()) return;
+    const reason = await ask({
+      title: "Batalkan pesanan ini?",
+      description: "Pesanan yang dibatalkan tidak bisa dibuka kembali.",
+      input: { label: "Alasan pembatalan" },
+      confirmLabel: "Batalkan pesanan",
+      cancelLabel: "Kembali",
+      danger: true,
+    });
+    if (!reason) return;
     try {
       setOrder(
         await apiFetch<OrderDetail>(`/orders/${id}/cancel`, {
           method: "POST",
-          body: JSON.stringify({ reason: reason.trim() }),
+          body: JSON.stringify({ reason }),
         }),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal membatalkan");
+    }
+  }
+
+  async function finishOrder() {
+    if (!id) return;
+    const agreed = await ask({
+      title: "Selesaikan pesanan ini?",
+      description:
+        "Pastikan semua sepatu sudah diterima pelanggan. Statusnya berubah menjadi selesai.",
+      confirmLabel: "Selesaikan",
+    });
+    if (agreed === null) return;
+    try {
+      setError(null);
+      setOrder(
+        await apiFetch<OrderDetail>(`/orders/${id}/pickup`, {
+          method: "POST",
+          body: JSON.stringify({ pay_remaining: false }),
+        }),
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal menyelesaikan pesanan",
+      );
     }
   }
 
@@ -200,7 +236,7 @@ export function OrderDetailPage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3">
-                    {row.customers?.full_name ?? "Walk-in"}
+                    {row.customers?.full_name ?? WALK_IN}
                   </td>
                   <td className="px-4 py-3">
                     {formatRupiah(Number(row.total_amount))}
@@ -225,12 +261,22 @@ export function OrderDetailPage() {
   }
 
   const remaining = Number(order.total_amount) - Number(order.paid_amount);
+  const activeShoes = (order.order_items ?? [])
+    .flatMap((item) => item.shoe_items ?? [])
+    .filter(
+      (shoe) => shoe.status !== "picked_up" && shoe.status !== "cancelled",
+    );
+  const canFinish =
+    user?.role !== "washer" &&
+    order.payment_status !== "cancelled" &&
+    activeShoes.length > 0 &&
+    activeShoes.every((shoe) => shoe.status === "ready");
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={order.order_number}
-        description={order.customers?.full_name ?? "Walk-in"}
+        description={order.customers?.full_name ?? WALK_IN}
         action={
           <div className="flex flex-wrap gap-2">
             <button
@@ -276,9 +322,32 @@ export function OrderDetailPage() {
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {order.payment_status === "cancelled" ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-200">
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           Dibatalkan: {order.cancel_reason || "-"}
         </p>
+      ) : null}
+
+      {canFinish ? (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm">
+          <div>
+            <h2 className="font-semibold text-washoe-text">
+              Semua sepatu siap diambil
+            </h2>
+            <p className="mt-1 text-sm text-washoe-text-secondary">
+              {remaining > 0
+                ? `Lunasi sisa ${formatRupiah(remaining)} di bawah, lalu selesaikan pesanan.`
+                : "Selesaikan setelah sepatu diterima pelanggan."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className={buttonPrimaryClassName}
+            disabled={remaining > 0}
+            onClick={() => void finishOrder()}
+          >
+            Selesaikan pesanan
+          </button>
+        </section>
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-3">

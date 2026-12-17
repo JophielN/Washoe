@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import { formatRupiah, paymentStatusLabel } from "@/lib/format";
+import { formatRupiah, paymentStatusLabel, WALK_IN } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -82,7 +82,7 @@ export function PaymentsPage() {
                       </Link>
                     </td>
                     <td className="px-4 py-3">
-                      {row.customers?.full_name ?? "Walk-in"}
+                      {row.customers?.full_name ?? WALK_IN}
                     </td>
                     <td className="px-4 py-3">
                       {formatRupiah(Number(row.total_amount))}

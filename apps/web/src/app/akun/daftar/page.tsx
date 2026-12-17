@@ -6,12 +6,10 @@ export default function CustomerRegisterPage() {
   return (
     <CustomerAuthShell
       title="Daftar"
-      subtitle="Buat akun pelanggan — wajib untuk reservasi & lacak status."
+      subtitle="Buat akun untuk reservasi dan melacak sepatumu."
     >
       <Suspense
-        fallback={
-          <p className="text-sm text-washoe-text-muted">Memuat...</p>
-        }
+        fallback={<p className="text-sm text-washoe-text-muted">Memuat...</p>}
       >
         <CustomerAuthForm mode="daftar" />
       </Suspense>

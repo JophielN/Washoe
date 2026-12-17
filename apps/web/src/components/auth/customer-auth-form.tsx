@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { PasswordInput } from "@/components/ui/password-input";
 import { publicApiFetch } from "@/lib/api";
 import { setToken, signIn } from "@/lib/auth";
 
@@ -23,7 +24,6 @@ function safeNext(raw: string | null): string {
   if (
     raw === "/" ||
     raw.startsWith("/#") ||
-    raw.startsWith("/lacak") ||
     raw.startsWith("/akun") ||
     /^\/pesan([\/?#]|$)/.test(raw)
   ) {
@@ -39,6 +39,7 @@ export function CustomerAuthForm({ mode }: CustomerAuthFormProps) {
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +60,8 @@ export function CustomerAuthForm({ mode }: CustomerAuthFormProps) {
           method: "POST",
           body: JSON.stringify({
             full_name: fullName.trim(),
-            phone: phone.trim(),
+            phone: phone.replace(/[\s-]/g, ""),
+            address: address.trim() || undefined,
             email: email.trim(),
             password,
           }),
@@ -71,31 +73,7 @@ export function CustomerAuthForm({ mode }: CustomerAuthFormProps) {
 
       window.location.assign(next);
     } catch (err) {
-      let message =
-        err instanceof Error ? err.message : "Gagal memproses";
-      try {
-        const parsed = JSON.parse(message) as
-          | { message?: string | string[] }
-          | Array<{ constraints?: Record<string, string> }>;
-        if (Array.isArray(parsed)) {
-          message =
-            parsed
-              .map((item) =>
-                item.constraints
-                  ? Object.values(item.constraints).join(", ")
-                  : "",
-              )
-              .filter(Boolean)
-              .join("; ") || message;
-        } else if (parsed.message) {
-          message = Array.isArray(parsed.message)
-            ? parsed.message.join(", ")
-            : parsed.message;
-        }
-      } catch {
-        // keep raw message
-      }
-      setError(message);
+      setError(err instanceof Error ? err.message : "Gagal memproses");
       setLoading(false);
     }
   }
@@ -130,6 +108,20 @@ export function CustomerAuthForm({ mode }: CustomerAuthFormProps) {
               className={fieldClass}
               placeholder="08xxxxxxxxxx"
               inputMode="tel"
+              autoComplete="tel"
+            />
+          </div>
+          <div>
+            <label className="mb-2 block text-sm text-washoe-text-secondary">
+              Alamat jemput (opsional)
+            </label>
+            <input
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className={fieldClass}
+              placeholder="Nama jalan, nomor rumah, patokan"
+              autoComplete="street-address"
+              maxLength={240}
             />
           </div>
         </>
@@ -153,8 +145,7 @@ export function CustomerAuthForm({ mode }: CustomerAuthFormProps) {
         <label className="mb-2 block text-sm text-washoe-text-secondary">
           Kata sandi
         </label>
-        <input
-          type="password"
+        <PasswordInput
           required
           minLength={8}
           value={password}

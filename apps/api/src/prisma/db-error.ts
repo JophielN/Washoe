@@ -2,54 +2,96 @@ import {
   BadRequestException,
   ConflictException,
   HttpException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 
-function findMessage(value: unknown, depth = 0): string | undefined {
+const logger = new Logger('Database');
+
+/** Nama kolom unik → sebutan di layar. */
+const UNIQUE_LABEL: Array<[RegExp, string]> = [
+  [/phone/, 'Nomor HP'],
+  [/email/, 'Email'],
+  [/name/, 'Nama'],
+];
+
+/** Pesan `raise exception` berbahasa Inggris di fungsi SQL. */
+const RAISED: Record<string, string> = {
+  'Amount must be > 0': 'Nominal harus lebih dari 0',
+  'Order already cancelled': 'Pesanan sudah dibatalkan',
+  'Order cancelled': 'Pesanan sudah dibatalkan',
+  'Order not found': 'Pesanan tidak ditemukan',
+  'Service not found': 'Jasa tidak ditemukan atau sudah dihapus',
+  'cashier_id required': 'Kasir tidak dikenali. Silakan masuk lagi.',
+  'full_name is required': 'Nama wajib diisi',
+  'items required': 'Keranjang masih kosong',
+  'payment_method required when payment_amount > 0':
+    'Pilih metode pembayaran',
+  'phone is required': 'Nomor HP wajib diisi',
+};
+
+type PgError = { code?: string; message?: string; constraint?: string };
+
+/** Cari error asli PostgreSQL di dalam bungkus error Prisma. */
+function findPgError(value: unknown, depth = 0): PgError | undefined {
   if (!value || typeof value !== 'object' || depth > 5) return undefined;
   const obj = value as Record<string, unknown>;
-  for (const key of ['originalMessage', 'message']) {
-    if (typeof obj[key] === 'string' && obj[key]) return obj[key] as string;
+  if (typeof obj.originalCode === 'string') {
+    return {
+      code: obj.originalCode,
+      message:
+        typeof obj.originalMessage === 'string'
+          ? obj.originalMessage
+          : undefined,
+    };
   }
-  for (const key of ['driverAdapterError', 'cause', 'meta']) {
-    const found = findMessage(obj[key], depth + 1);
+  for (const key of ['meta', 'driverAdapterError', 'cause']) {
+    const found = findPgError(obj[key], depth + 1);
     if (found) return found;
   }
   return undefined;
 }
 
+function duplicate(detail: string) {
+  if (/reservation_id/.test(detail)) {
+    return new ConflictException('Reservasi ini sudah dibuatkan pesanan');
+  }
+  const label = UNIQUE_LABEL.find(([pattern]) => pattern.test(detail))?.[1];
+  return new ConflictException(
+    label ? `${label} sudah dipakai` : 'Data yang sama sudah ada',
+  );
+}
+
 /**
- * Ubah error Prisma/PostgreSQL menjadi HttpException yang rapi.
- * Pesan dari `raise exception` di fungsi SQL diteruskan apa adanya
- * (sama seperti perilaku versi Supabase).
+ * Ubah error Prisma/PostgreSQL menjadi pesan yang bisa dibaca pengguna.
+ * Hanya pesan `raise exception` dari fungsi SQL kita yang diteruskan; pesan
+ * teknis lain dicatat di log dan diganti `fallback`.
  */
 export function toHttpError(error: unknown, fallback: string): HttpException {
   if (error instanceof HttpException) return error;
 
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === 'P2025') {
-      return new NotFoundException('Data tidak ditemukan');
-    }
-    if (error.code === 'P2002') {
-      const target = error.meta?.target as string[] | string | undefined;
-      const fields = Array.isArray(target) ? target.join(', ') : (target ?? '');
-      return new ConflictException(
-        fields ? `Data sudah ada (duplikat: ${fields})` : 'Data sudah ada',
-      );
-    }
-    if (error.code === 'P2003') {
-      return new BadRequestException('Data masih dipakai oleh data lain');
-    }
-    const raw = findMessage(error.meta) ?? error.message;
-    return new BadRequestException(raw.split('\n').pop()?.trim() || fallback);
+  const pg = findPgError(error);
+  const known =
+    error instanceof Prisma.PrismaClientKnownRequestError ? error : null;
+
+  if (pg?.code === 'P0001' && pg.message) {
+    return new BadRequestException(RAISED[pg.message] ?? pg.message);
+  }
+  if (known?.code === 'P2025') {
+    return new NotFoundException('Data tidak ditemukan');
+  }
+  if (known?.code === 'P2002' || pg?.code === '23505') {
+    return duplicate(JSON.stringify(known?.meta ?? '') + (pg?.message ?? ''));
+  }
+  if (known?.code === 'P2003' || pg?.code === '23503') {
+    return new BadRequestException('Data masih dipakai oleh data lain');
   }
 
-  if (error instanceof Prisma.PrismaClientValidationError) {
-    return new BadRequestException(fallback);
-  }
-
-  return new BadRequestException(findMessage(error) || fallback);
+  logger.error(
+    `${fallback}: ${error instanceof Error ? error.message : String(error)}`,
+  );
+  return new BadRequestException(fallback);
 }
 
 /** Jalankan query; jika gagal, lempar HttpException dengan pesan yang jelas. */

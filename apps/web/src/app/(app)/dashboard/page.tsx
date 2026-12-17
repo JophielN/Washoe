@@ -7,11 +7,11 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { apiFetch } from "@/lib/api";
-import { FEATURES } from "@/lib/features";
 import {
   formatRupiah,
   greetingForHour,
   paymentStatusLabel,
+  WALK_IN,
 } from "@/lib/format";
 import {
   Bar,
@@ -29,7 +29,6 @@ type Summary = {
   pesananBerjalan: number;
   sepatuDiproses: number;
   siapDiambil: number;
-  stokMenipis: number;
   workProgress: Array<{
     label: string;
     count: number;
@@ -43,7 +42,6 @@ type Summary = {
     payment_status: string;
     customers?: { full_name?: string } | null;
     order_items?: Array<{
-      item_type: string;
       quantity: number;
       shoe_items?: Array<{ status: string }>;
     }>;
@@ -89,9 +87,7 @@ export default function DashboardPage() {
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <section
-        className={`grid gap-4 md:grid-cols-2 ${FEATURES.wms ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
-      >
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="Omzet hari ini"
           value={formatRupiah(data?.omzetHariIni ?? 0)}
@@ -105,18 +101,11 @@ export default function DashboardPage() {
         <StatCard
           label="Siap diambil"
           value={String(data?.siapDiambil ?? 0)}
-          hint="Status ready"
+          hint="Selesai dicuci"
         />
-        {FEATURES.wms ? (
-          <StatCard
-            label="Stok menipis"
-            value={String(data?.stokMenipis ?? 0)}
-            hint="Di bawah minimum"
-          />
-        ) : null}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <article className="rounded-2xl border border-washoe-border bg-washoe-surface p-5 shadow-sm">
           <h2 className="text-base font-semibold text-washoe-text">
             Penjualan minggu ini
@@ -172,7 +161,9 @@ export default function DashboardPage() {
 
       <article className="rounded-2xl border border-washoe-border bg-washoe-surface shadow-sm">
         <div className="flex items-center justify-between px-5 py-5">
-          <h2 className="text-base font-semibold text-washoe-text">Pesanan terbaru</h2>
+          <h2 className="text-base font-semibold text-washoe-text">
+            Pesanan terbaru
+          </h2>
           <Link href="/pesanan" className="text-sm text-washoe-primary">
             Lihat semua
           </Link>
@@ -202,7 +193,7 @@ export default function DashboardPage() {
                     </Link>
                   </td>
                   <td className="px-5 py-4">
-                    {order.customers?.full_name ?? "Walk-in"}
+                    {order.customers?.full_name ?? WALK_IN}
                   </td>
                   <td className="px-5 py-4">
                     {formatRupiah(Number(order.total_amount))}
